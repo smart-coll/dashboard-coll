@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dashboard Collection</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6fd1">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Collection">
 <style>
 :root{--bg:#f3f5f7;--surface:#fff;--ink:#15222c;--ink2:#566673;--line:#dde3e8;--accent:#1f6fd1;--soft:#e7f0fb}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1519;--surface:#172027;--ink:#e7edf1;--ink2:#9aabb7;--line:#2a3741;--accent:#4f9cf7;--soft:#1b2f47}}
@@ -36,7 +39,7 @@ a.btn{display:inline-block;background:var(--accent);color:#fff;padding:10px 18px
  <div class="brand"><span>Dashboard Collection</span><button class="ic" id="close" aria-label="Sembunyikan menu">«</button></div>
  <button class="item" data-p="harian" aria-current="page">Dashboard Harian</button>
  <button class="item" data-p="bulanan">Dashboard Bulanan</button>
- <div style="margin-top:auto"><div id="siapa" style="color:var(--ink2);padding:0 4px 8px"></div><button class="ic" id="keluar">Keluar</button></div>
+ <div style="margin-top:auto"><div id="siapa" style="color:var(--ink2);padding:0 4px 8px"></div><button class="ic" id="pasang" hidden>Pasang aplikasi</button> <button class="ic" id="keluar">Keluar</button></div>
 </nav>
 <main>
  <div id="bar"><button class="ic" id="open">☰ Menu</button><span id="judul">Dashboard Harian</span></div>
@@ -64,6 +67,11 @@ document.getElementById('form').onsubmit=function(e){e.preventDefault();var p=do
  }).catch(function(){p.textContent='Server tidak bisa dihubungi. Coba lagi.'})};
 document.getElementById('keluar').onclick=function(){kirim({aksi:'keluar',token:sesi.token}).finally(function(){keMasuk()})};
 if(sesi)mulai();else keMasuk();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+var ajakan=null,tp=document.getElementById('pasang');
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();ajakan=e;tp.hidden=false});
+tp.onclick=function(){ajakan.prompt();ajakan=null;tp.hidden=true};
+addEventListener('appinstalled',function(){tp.hidden=true});
 var b=document.body;
 function menu(h){b.classList.toggle('hide',h)}
 document.getElementById('close').onclick=function(){menu(true)};
