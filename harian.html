@@ -123,6 +123,8 @@ select{padding-right:6px}
 .tscroll{overflow-x:auto}
 .tbl{min-width:500px;--cols:minmax(170px,240px) repeat(3,minmax(6.4rem,1fr))}
 .tbl.wt{min-width:760px;--cols:minmax(170px,240px) repeat(5,minmax(6.4rem,1fr))}
+.tbl.gr{min-width:620px;--cols:minmax(170px,240px) repeat(4,minmax(6.4rem,1fr))}
+.tbl.gr.wt{min-width:900px;--cols:minmax(170px,240px) repeat(6,minmax(6.4rem,1fr))}
 .tbl .gp{font-weight:500}
 .tbl .tcol{border-left:1px dashed var(--line);padding-left:6px}
 .tr{display:grid;grid-template-columns:var(--cols);align-items:center;gap:0 6px;padding:0 14px;min-height:38px;border-bottom:1px solid var(--line2)}
@@ -737,6 +739,16 @@ function diffHTML(c,p,view,u,pol,compact){
   return '<span class="delta '+cls+'">'+arrow+sign+s+unitS+'</span>';
 }
 const polOf=(spec,id)=>spec.pol(id);
+/* Growth = (cutoff - pembanding) / |pembanding| dalam persen; berlaku utk Amount, Ratio dan NOA */
+function growthHTML(c,p,pol){
+  if(c==null||p==null||p===0)return '<span class="na">–</span>';
+  const g=(c-p)/Math.abs(p)*100;
+  const txt=NF2.format(Math.abs(g));
+  const zero=/^[0.,]+$/.test(txt);
+  let cls='flat';
+  if(!zero){const up=g>0;cls=pol==='upgood'?(up?'good':'bad'):pol==='upbad'?(up?'bad':'good'):'flat';}
+  return '<span class="delta '+cls+'">'+(zero?'':g>0?'▲ +':'▼ −')+txt+'%</span>';
+}
 
 /* ---------- komponen ---------- */
 function ddHTML(id,label,opts,sel,searchable){
@@ -858,7 +870,7 @@ function hierHTML(spec,tab,row,cx,view,baseKey,restrict,lvl,u,tc){
     h+='<div class="tr hn'+(open?' exp2':'')+'"><div class="lab" style="padding-left:'+(lvl*18)+'px">'+
       (lvl<last?'<button type="button" class="tg" data-act="sec" data-k="'+esc(nk)+'" aria-expanded="'+open+'" aria-label="Buka '+esc(disp(it.label))+'">'+ICON+'</button>':'<span class="tg"></span>')+
       '<span class="t" title="'+LVN[LV[lvl]]+': '+esc(disp(it.label))+'">'+esc(disp(it.label))+'</span></div>'+
-      '<div class="c">'+fmtM(c,view,u)+'</div><div class="c">'+(p==null?'–':fmtM(p,view,u))+'</div><div class="c">'+diffHTML(c,p,view,u,spec.pol(row.id))+'</div>'+tgtCells(it.tg,spec,row.id,tc)+'</div>';
+      '<div class="c">'+fmtM(c,view,u)+'</div><div class="c">'+(p==null?'–':fmtM(p,view,u))+'</div><div class="c">'+diffHTML(c,p,view,u,spec.pol(row.id))+'</div>'+(spec.target==='mesin'?'<div class="c">'+growthHTML(c,p,spec.pol(row.id))+'</div>':'')+tgtCells(it.tg,spec,row.id,tc)+'</div>';
     if(open)h+=hierHTML(spec,tab,row,cx,view,baseKey,restrict.concat([[LV[lvl],it.key]]),lvl+1,u,tc).h;
   });
   if(items.length>12)h+='<button type="button" class="more" data-act="all" data-k="'+esc(listKey)+'">'+(all?'Tampilkan 12 teratas':'Tampilkan semua '+items.length+' '+LVS[LV[lvl]])+'</button>';
@@ -883,18 +895,19 @@ function tableHTML(spec,tab,panel,cx,title,extra){
   if(spec.target&&res.hasTarget&&view!=='noa'&&!(spec.target==='mesin'&&view==='ratio'))tc=view==='ratio'?'ratio':'amount';
   const tnote=spec.target&&!res.hasTarget?'<span class="sub2">Target tidak ada untuk pilihan filter ini. Target tersedia bila Produk = Semua/R2/R4 dan paling banyak satu Area atau satu Cabang.</span>':spec.target&&view==='noa'?'<span class="sub2">NOA tidak punya target di Excel.</span>':spec.target==='mesin'&&view==='ratio'?'<span class="sub2">Rasio Mesin Penyelesaian tidak punya target di Excel.</span>':'';
   const onote=spec.amountOnly&&S.view!=='amount'?'<span class="sub2">Tab ini hanya tersedia dalam Amount.</span>':'';
+  const gr=spec.target==='mesin';
   const th=tc?'<div class="c tcol">Target<span>'+(tc==='ratio'?'Rasio':'Amount')+'</span></div><div class="c">Gap<span>'+(tc==='ratio'?'poin persen':'Rp')+'</span></div>':'';
-  let out='<div class="box"><div class="box-h"><div><h3>'+title+'</h3>'+tnote+onote+'</div>'+(extra||'')+'</div><div class="tscroll"><div class="tbl'+(tc?' wt':'')+'">'+
-   '<div class="tr th"><div></div><div class="c">'+dshort(cx.cutISO)+'<span>Cutoff'+(view==='amount'?' · Rp':'')+'</span></div><div class="c">'+dshort(cx.cmpISO)+'<span>Pembanding</span></div><div class="c">Diff<span>'+(view==='ratio'?'poin persen':'cutoff − pembanding')+'</span></div>'+th+'</div>';
+  let out='<div class="box"><div class="box-h"><div><h3>'+title+'</h3>'+tnote+onote+'</div>'+(extra||'')+'</div><div class="tscroll"><div class="tbl'+(gr?' gr':'')+(tc?' wt':'')+'">'+
+   '<div class="tr th"><div></div><div class="c">'+dshort(cx.cutISO)+'<span>Cutoff'+(view==='amount'?' · Rp':'')+'</span></div><div class="c">'+dshort(cx.cmpISO)+'<span>Pembanding</span></div><div class="c">Diff<span>'+(view==='ratio'?'poin persen':'cutoff − pembanding')+'</span></div>'+(gr?'<div class="c">Growth<span>% vs pembanding</span></div>':'')+th+'</div>';
   spec.rows.forEach(row=>{
-    if(row.type==='head'){out+='<div class="tr head"><div>'+esc(row.label)+'</div><div></div><div></div><div></div>'+(tc?'<div></div><div></div>':'')+'</div>';return;}
+    if(row.type==='head'){out+='<div class="tr head"><div>'+esc(row.label)+'</div><div></div><div></div><div></div>'+(gr?'<div></div>':'')+(tc?'<div></div><div></div>':'')+'</div>';return;}
     if(!show.has(row.id))return;
     const c=cellOf(res.c,row.id),p=cellOf(res.p,row.id);
     const cm=noData?null:metric(c,view),pm=noData||!p?null:metric(p,view);
     const key=tab+'|'+panel+'|'+row.id,isOpen=S.open.has(key);
     out+='<div class="tr '+(row.level?'l1':'par')+(row.memo?' memo':'')+(isOpen?' exp':'')+'"><div class="lab">'+
       (row.expand?'<button type="button" class="tg" data-act="row" data-k="'+esc(key)+'" aria-expanded="'+isOpen+'" aria-label="Breakdown '+esc(row.label)+'">'+ICON+'</button>':'')+
-      '<span class="t">'+esc(row.label)+'</span></div><div class="c">'+(noData?'<span class="na">–</span>':fmtM(cm,view,u))+'</div><div class="c">'+(pm==null?'<span class="na">–</span>':fmtM(pm,view,u))+'</div><div class="c">'+(noData?'':diffHTML(cm,pm,view,u,polOf(spec,row.id)))+'</div>'+tgtCells(res.tg[row.id],spec,row.id,tc)+'</div>';
+      '<span class="t">'+esc(row.label)+'</span></div><div class="c">'+(noData?'<span class="na">–</span>':fmtM(cm,view,u))+'</div><div class="c">'+(pm==null?'<span class="na">–</span>':fmtM(pm,view,u))+'</div><div class="c">'+(noData?'':diffHTML(cm,pm,view,u,polOf(spec,row.id)))+'</div>'+(gr?'<div class="c">'+(noData?'':growthHTML(cm,pm,polOf(spec,row.id)))+'</div>':'')+tgtCells(res.tg[row.id],spec,row.id,tc)+'</div>';
     if(isOpen&&!noData)out+=breakdownHTML(spec,tab,panel,row,cx,view,key,tc);
   });
   if(hidden)out+='<div class="tr"><span class="sub2">'+hidden+' baris bernilai 0 di kedua tanggal disembunyikan.</span></div>';
@@ -913,7 +926,7 @@ const CAP={
  delq:'Delinquensi = saldo pokok harian bucket di atas batas (0+, 30+, 60+, 90+). Rasio = nilai ÷ Asset. Target dari sheet Target (KPI 5): bila angkanya di atas 1 dianggap Amount, bila di bawah 1 dianggap rasio × Asset. Gap = nilai − target. Jenis Delq After WO mengurangi WO In dari Asset dan semua baris.',
  collect:'Collectability = saldo pokok harian per bucket. Rasio = bucket ÷ Asset. Panah hijau untuk Current naik, merah untuk bucket lain yang naik. Baris ini tidak terpengaruh Jenis Delq (sesuai Excel).',
  od:'Basis saldo pokok awal bulan, dipecah menurut OD Movement. Rasio = baris ÷ total bucket. Flow Ever hanya untuk Current dan tidak masuk jumlah 100%. Buka baris untuk Produk › Area › Cabang › Staff.',
- mesin:'Bahan AF Awal Bulan = saldo awal bulan yang Ovd AF-nya di atas batas; Saldo AF Harian = saldo harian dengan batas yang sama; Penyelesaian AF = Bahan − Saldo (tanda dibalik dari file lama). Target Bahan dan Saldo = target Amount Delinquensi, Gap = target − nilai. Target Penyelesaian = hari berjalan ÷ hari kerja bulan itu (Senin–Sabtu) × (Target − Bahan) × −1, Gap = nilai − target. Rasio Bahan ÷ Asset, lainnya ÷ Bahan. NOA dan target rasio tidak ada di Excel.',
+ mesin:'Bahan AF Awal Bulan = saldo awal bulan yang Ovd AF-nya di atas batas; Saldo AF Harian = saldo harian dengan batas yang sama; Penyelesaian AF = Bahan − Saldo (tanda dibalik dari file lama). Target Bahan dan Saldo = target Amount Delinquensi, Gap = target − nilai. Target Penyelesaian = hari berjalan ÷ hari kerja bulan itu (Senin–Sabtu) × (Target − Bahan) × −1, Gap = nilai − target. Rasio Bahan ÷ Asset, lainnya ÷ Bahan. NOA dan target rasio tidak ada di Excel. Growth = (cutoff − pembanding) ÷ |pembanding| dalam persen, berlaku untuk Amount maupun Ratio (pada Ratio, yang dibandingkan adalah nilai rasionya).',
  mharian:'Penyelesaian harian = saldo awal bulan akun yang Ovd AF awal bulannya sudah di atas batas, lalu pada hari ini Ovd AF harian-nya kembali ke bucket “selesai” (Current atau “-” ditambah bucket di bawah batas), dikelompokkan menurut Tgl Selesai. Baris “Penyelesaian … AF” di atas sama dengan baris Penyelesaian di tab Mesin Penyelesaian, jadi tidak harus sama dengan jumlah per tanggal. Hanya Amount.',
  reg:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris (Assign, Visit, Interaksi, PTP) untuk melihat OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff.',
  kuad:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris kuadran untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Akun yang Flagging Kuadran-nya kosong tidak masuk baris kuadran mana pun di Excel; saya tampilkan sebagai baris miring “Sel kosong di data” supaya jumlahnya bisa direkonsiliasi.',
