@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Harian</title>
+<meta name="claude:search" content="Dashboard harian untuk memantau Asset, New, Run Off, CKPN, Delinquensi dengan target dan gap, Collectability, OD Movement, Mesin Penyelesaian, Mesin Penyelesaian Harian, Regularity, Flagging Kuadran, Kategori Bayar dan Prediksi Gagal Bayar. Pengguna memilih tanggal cutoff, pembanding, jenis delinquensi, filter bertingkat dan tampilan Amount, Ratio atau NOA, lalu membuka breakdown per produk, area, cabang dan staff. Tampilan tabel dan kartu angka, mirip dashboard portofolio kredit dari Excel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Rencana desain: papan kerja analis kredit. Netral dingin, satu aksen biru, merah/hijau hanya untuk arah perubahan.
+   Tata letak: bilah filter melekat di atas, kartu ringkasan, tab indikator, tabel + breakdown yang bisa dilipat. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#15222c; --ink2:#566673; --line:#dde3e8; --line2:#eef1f4;
+  --accent:#1f6fd1; --accent-soft:#e7f0fb; --s2:#a3b0ba;
+  --good:#0a7a2e; --good-soft:#e5f5ea; --bad:#c0302b; --bad-soft:#fbe9e8; --warn:#8a5a00; --warn-soft:#fdf2da;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#172027; --ink:#e7edf1; --ink2:#9aabb7; --line:#2a3741; --line2:#202c34;
+  --accent:#4f9cf7; --accent-soft:#1b2f47; --s2:#667885;
+  --good:#3fbf68; --good-soft:#15301f; --bad:#f2706a; --bad-soft:#3a1f1e; --warn:#e0b04a; --warn-soft:#352b12; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#172027; --ink:#e7edf1; --ink2:#9aabb7; --line:#2a3741; --line2:#202c34;
+  --accent:#4f9cf7; --accent-soft:#1b2f47; --s2:#667885;
+  --good:#3fbf68; --good-soft:#15301f; --bad:#f2706a; --bad-soft:#3a1f1e; --warn:#e0b04a; --warn-soft:#352b12; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;font-weight:600;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1600px;margin:0 auto;padding:0 20px 48px}
+@media (max-width:560px){.wrap{padding:0 16px 40px}}
+</style>
+</head>
+<body>
+<div id="app" class="wrap" aria-live="polite"><p style="padding:48px 0;color:var(--ink2)">Memuat data…</p></div>
+
+<style>
+/* kepala */
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;padding:22px 0 14px}
+.top h1{font-size:22px;letter-spacing:-.01em}
+.top .sub{color:var(--ink2);font-size:13px}
+.u{font-size:.78em;font-weight:500;color:var(--ink2);margin-left:1px}
+.big .u{font-size:.45em;margin-left:5px}
+.delta .u{font-size:.85em;color:inherit;opacity:.85}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font-size:12px;font-weight:600;margin-left:8px;vertical-align:2px}
+/* filter */
+.filters{position:sticky;top:0;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.frow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld>.lbl,.dd>.lbl{font-size:11.5px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+select,.dd-btn{height:34px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:0 10px;min-width:150px;text-align:left}
+select{padding-right:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;height:34px}
+.seg button{border:0;background:var(--surface);padding:0 12px;color:var(--ink2);font-weight:500;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.chip{align-self:flex-end;height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:7px;background:var(--accent-soft);color:var(--accent);font-weight:500;font-size:13px}
+.btn-ghost{height:34px;border:1px solid var(--line);background:transparent;border-radius:7px;padding:0 12px;color:var(--ink2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+/* dropdown multi */
+.dd{position:relative;display:flex;flex-direction:column;gap:4px}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:210px;width:100%}
+.dd-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-btn[data-on="1"]{border-color:var(--accent);background:var(--accent-soft)}
+.dd-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:30;min-width:240px;max-width:320px;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px}
+.dd-tools{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:6px}
+.dd-tools button{border:0;background:none;color:var(--accent);padding:2px 4px;font-size:12.5px}
+.dd-panel input[type=search]{width:100%;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);margin-bottom:6px}
+.dd-list{max-height:240px;overflow:auto;display:flex;flex-direction:column}
+.dd-list label{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:5px;cursor:pointer}
+.dd-list label:hover{background:var(--line2)}
+.dd-list input{accent-color:var(--accent)}
+.dd-empty{padding:8px 6px;color:var(--ink2)}
+.note{margin:12px 0 0;padding:9px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:13px}
+/* bilah tampilan */
+.viewbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:18px 0 10px}
+.viewbar .lbl{font-size:11.5px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.viewbar .hint{color:var(--ink2);font-size:13px}
+/* kartu */
+.cards{margin-top:14px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media (max-width:1599px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.cards{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card h3{font-size:12.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;gap:8px}
+.big{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.big small{font-size:13px;font-weight:500;color:var(--ink2);margin-left:4px;letter-spacing:0}
+.cmpline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;color:var(--ink2);font-size:13px}
+.delta{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.delta.good{background:var(--good-soft);color:var(--good)}
+.delta.bad{background:var(--bad-soft);color:var(--bad)}
+.delta.flat{background:var(--line2);color:var(--ink2)}
+.minis{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;border-top:1px solid var(--line2);padding-top:8px;font-size:13px}
+.minis b{font-weight:600;white-space:nowrap}
+.minis .v{text-align:right;white-space:nowrap}
+.minis .delta{font-size:12px;padding:1px 6px}
+.sub2{font-size:12px;color:var(--ink2)}
+/* tab */
+.tabs{display:flex;gap:2px;margin:22px 0 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.tabs button{border:0;background:none;padding:10px 14px;color:var(--ink2);font-weight:500;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.tabs button:hover{color:var(--ink)}
+.panelhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 20px;margin:16px 0 10px}
+.panelhead h2{font-size:16px}
+.caption{color:var(--ink2);font-size:13px;margin:4px 0 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+.grid2.wide{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.grid2.one{grid-template-columns:minmax(0,1fr)}
+.grid2b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media (max-width:1180px){.grid2,.grid2.wide{grid-template-columns:1fr}}
+@media (max-width:1250px){.grid2b{grid-template-columns:1fr}}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.box-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line2)}
+.box-h h3{font-size:14px}
+/* tabel */
+.tscroll{overflow-x:auto}
+.tbl{min-width:500px;--cols:minmax(170px,240px) repeat(3,minmax(6.4rem,1fr))}
+.tbl.wt{min-width:760px;--cols:minmax(170px,240px) repeat(5,minmax(6.4rem,1fr))}
+.tbl .gp{font-weight:500}
+.tbl .tcol{border-left:1px dashed var(--line);padding-left:6px}
+.tr{display:grid;grid-template-columns:var(--cols);align-items:center;gap:0 6px;padding:0 14px;min-height:38px;border-bottom:1px solid var(--line2)}
+.tr.th{min-height:44px;background:var(--bg);font-size:12px;color:var(--ink2);font-weight:600;border-bottom:1px solid var(--line)}
+.tr.th .c{display:flex;flex-direction:column;line-height:1.25}
+.tr.th .c span{font-weight:400;font-size:11px}
+.c{text-align:right;white-space:nowrap}
+.tr .lab{display:flex;align-items:center;gap:6px;min-width:0}
+.tr .lab>span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr.l1 .lab{padding-left:22px}
+.tr.head{background:var(--line2);font-weight:600;font-size:12.5px;color:var(--ink2);min-height:32px}
+.tr.par{font-weight:600}
+.tr.memo .t{font-style:italic;color:var(--ink2)}
+.tg{border:0;background:none;width:22px;height:22px;border-radius:5px;display:inline-grid;place-items:center;color:var(--ink2);flex:none;padding:0}
+.tg:hover{background:var(--line);color:var(--ink)}
+.tg svg{transition:transform .15s}
+.tg[aria-expanded="true"] svg{transform:rotate(90deg)}
+.tr.exp{background:var(--accent-soft)}
+.na{color:var(--ink2)}
+.bd{background:var(--bg);border-bottom:1px solid var(--line);box-shadow:inset 3px 0 0 var(--accent)}
+.sec{margin:0}
+.sec-h{width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:9px 14px 9px 14px;font-weight:600;text-align:left}
+.sec-h .n{margin-left:auto;font-weight:400;color:var(--ink2);font-size:12.5px}
+.sec-h svg{transition:transform .15s;color:var(--ink2)}
+.sec-h[aria-expanded="true"] svg{transform:rotate(90deg)}
+.sec-note{padding:0 14px 8px 36px;color:var(--ink2);font-size:12px}
+.sec .tr{padding:0 14px;min-height:38px}
+.sec .tr:last-child{border-bottom:0}
+.sec .lab{flex-direction:column;align-items:stretch;gap:3px;padding:4px 0}
+.sec .lab .t{display:block}
+.sec .bar{height:3px;border-radius:2px;background:var(--line2);overflow:hidden}
+.sec .bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.more{display:block;width:100%;border:0;border-top:1px solid var(--line2);background:none;padding:8px;color:var(--accent);font-weight:500}
+.sec .tr.hn .lab{flex-direction:row;align-items:center;gap:6px;padding:0}
+.sec .tr.hn.exp2{background:var(--accent-soft)}
+.sec .tr.hn{min-height:36px;padding-top:3px;padding-bottom:3px}
+.sec .tr.hn .t{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.25}
+.lv{margin-left:6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);border:1px solid var(--line);border-radius:4px;padding:0 4px;flex:none}
+.tg:empty{pointer-events:none}
+.fsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.fsum .chip{height:28px;font-size:12.5px}
+.filters.collapsed{flex-direction:row;align-items:center;justify-content:space-between;padding:8px 14px}
+.btn-hide{margin-left:auto;align-self:flex-end}
+/* grafik */
+.chart{padding:12px 14px 14px;display:flex;flex-direction:column;gap:9px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ch-row{display:grid;grid-template-columns:minmax(70px,34%) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px}
+.ch-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-b{display:flex;flex-direction:column;gap:2px}
+.ch-b i{display:block;height:7px;border-radius:0 4px 4px 0;min-width:1px}
+.b1{background:var(--accent)}.b2{background:var(--s2)}
+.ch-v{text-align:right;min-width:4.5rem;font-weight:500}
+.foot{margin-top:26px;color:var(--ink2);font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.pol{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+</style>
+
+<script>
+/* Mesin hitung Dashboard Harian: meniru rumus SUMIFS/LET di sheet Dashboard (Draft_Dashboard_Harian.xlsx).
+   Murni fungsi, tanpa DOM, supaya bisa dipakai ulang di GitHub dan dites di Node.
+   Data berbentuk kolom (dictionary-encoded) dalam beberapa tabel:
+     m  = saldo & NOA per kombinasi dimensi (dipakai Financial, Run Off, Delinquensi, Collectability, OD Movement, Mesin, 4 tab terakhir)
+     ck = Cadangan Today (AE) dan Cadangan AF (AF) per bucket          (dipakai CKPN)
+     md = saldo awal bulan per hari penyelesaian dan mask AF 0+..90+   (dipakai Mesin Penyelesaian Harian) */
+(function (root) {
+  'use strict';
+
+  const BUCKETS = ['Current', '1-30', '31-60', '61-90', '91-120', '121-150', '151-180', '181-210', '211 Up'];
+  const DELQ_KEYS = ['0+', '30+', '60+', '90+'];
+  const DELQ_SETS = { '0+': BUCKETS.slice(1), '30+': BUCKETS.slice(2), '60+': BUCKETS.slice(3), '90+': BUCKETS.slice(4) };
+  const FILTER_DIMS = ['prod', 'area', 'cab', 'angAB', 'angH', 'pg'];
+
+  // Baris OD Movement per bucket, urut sesuai Excel
+  const OD_BY_BUCKET = {
+    'Current': ['Bukan SA', 'BTC', 'Lunas', 'Lunas Pokok', 'Tarik', 'Calon Flow', 'Flow'],
+    '1-30': ['BTC', 'Lunas', 'Lunas Pokok', 'Tarik', 'Stay', 'Calon Flow', 'Flow'],
+    '31-60': ['BTC', 'Lunas', 'Lunas Pokok', 'Tarik', 'Out 30+', 'Stay', 'Calon Flow', 'Flow'],
+    '61-90': ['BTC', 'Lunas', 'Lunas Pokok', 'Tarik', 'Out 30+', 'Rollback', 'Stay', 'Calon Flow', 'Flow'],
+    '91-120': ['Lunas', 'Lunas Pokok', 'Tarik', 'Out 30+', 'Out NPF', 'Stay', 'Calon Flow', 'Flow'],
+    '121-150': ['Lunas', 'Lunas Pokok', 'Tarik', 'Out NPF', 'Rollback', 'Stay', 'Calon Flow', 'Flow'],
+    '151-180': ['Lunas', 'Lunas Pokok', 'Tarik', 'Out NPF', 'Rollback', 'Stay', 'Calon Flow', 'Flow'],
+    '181-210': ['Lunas', 'Lunas Pokok', 'Tarik', 'Calon Flow', 'Flow'],
+    '211 Up': ['Lunas', 'Tarik', 'Stay', 'Calon Flow', 'Flow']
+  };
+  const OD_ORDER = ['Bukan SA', 'BTC', 'Lunas', 'Lunas Pokok', 'Tarik', 'Out 30+', 'Out NPF', 'Rollback', 'Stay', 'Calon Flow', 'Flow'];
+  const RUNOFF_OUT = ['Tarik', 'Lunas', 'Lunas Pokok', 'WO In'];
+  const RUNOFF_PAY = ['Bukan SA', 'BTC', 'Out 30+', 'Out NPF', 'Rollback', 'Stay', 'Calon Flow', 'Flow'];
+
+  const REG_ROWS = [['Assign', 1], ['Visit', 2], ['Interaksi', 4], ['PTP', 8]];
+  const KUAD_ROWS = ['Kuadran 1', 'Kuadran 2', 'Kuadran 3', 'Kuadran 4', '-'];
+  const CAT_ROWS = ['LM Bayar Sebelum Jatuh Tempo', 'LM Bayar Saat Jatuh Tempo', 'LM Bayar Setelah Jatuh Tempo', 'Repeat Roll', 'New Comer', '-'];
+  const PRED_ROWS = ['0% - <10%', '10% - <20%', '20% - <30%', '30% - <40%', '40% - <50%', '50% - <60%', '60% - <70%', '70% - <80%', '80% - <90%', '90% - 100%', '-'];
+  const BLANK = '(kosong)'; // sel kosong di data: tidak cocok dengan kriteria "-" di Excel, jadi hanya masuk total
+
+  const ratioOf = (x, y) => (y ? x / y : null);
+
+  /* ---------- tanggal (meniru EDATE / EOMONTH / DATEDIF / NETWORKDAYS.INTL) ---------- */
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (dt) => dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate());
+  const parse = (s) => { const p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); };
+  const eomonth = (dt, k) => new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1 + k, 0));
+  function edate(dt, k) {
+    const last = eomonth(dt, k).getUTCDate();
+    return new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + k, Math.min(dt.getUTCDate(), last)));
+  }
+  const isEOM = (s) => { const d = parse(s); return iso(d) === iso(eomonth(d, 0)); };
+  // C6: =IF(B2="vs Tgl", EDATE(B6,-1), EOMONTH(B6,-1)-DATEDIF(B6,EOMONTH(B6,0),"d"))
+  function compareDate(cutISO, mode) {
+    const c = parse(cutISO);
+    if (mode === 'tgl') return iso(edate(c, -1));
+    const days = Math.round((eomonth(c, 0) - c) / 86400000);
+    return iso(new Date(eomonth(c, -1).getTime() - days * 86400000));
+  }
+  const eomISO = (s) => iso(eomonth(parse(s), 0));
+  // NETWORKDAYS.INTL(awal bulan, akhir bulan, 11): kode 11 = hanya hari Minggu libur
+  function workdaysInMonth(s) {
+    const d = parse(s), last = eomonth(d, 0).getUTCDate();
+    let n = 0;
+    for (let k = 1; k <= last; k++) if (new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), k)).getUTCDay() !== 0) n++;
+    return n;
+  }
+
+  function createEngine(data) {
+    const D = data.dict, DATES = data.dates, TB = data.tables;
+    const C = TB.m.cols, N = TB.m.n;
+    const code = {};
+    for (const k in D) code[k] = new Map(D[k].map((v, i) => [v, i]));
+    const cd = (dim, label) => (code[dim] && code[dim].has(label) ? code[dim].get(label) : -2);
+    const dIdx = (iso_) => DATES.indexOf(iso_);
+
+    const bHidx = new Int8Array(D.bH.length).fill(-1);
+    BUCKETS.forEach((b, i) => { const c = cd('bH', b); if (c >= 0) bHidx[c] = i; });
+    const ovHidx = new Int8Array(D.ovH.length).fill(-1);
+    BUCKETS.forEach((b, i) => { const c = cd('ovH', b); if (c >= 0) ovHidx[c] = i; });
+    const R2 = cd('prod', 'R2'), ODNEW = cd('od', 'New'), ODWO = cd('od', 'WO In');
+    const setMask = (dim, labels) => { const m = new Uint8Array(D[dim].length); labels.forEach((l) => { const c = cd(dim, l); if (c >= 0) m[c] = 1; }); return m; };
+
+    /* ---------- seleksi baris ---------- */
+    function filterMasks(filt) {
+      const out = [];
+      FILTER_DIMS.forEach((dim) => {
+        const s = filt && filt[dim];
+        if (s && s.size) out.push([dim, setMask(dim, [...s])]);
+      });
+      return out;
+    }
+    // baris satu tabel pada satu tanggal, setelah filter global dan pembatas node (restrict)
+    function selectIn(tn, di, filt, restrict, masks) {
+      const T = TB[tn], cols = T.cols;
+      masks = masks || filterMasks(filt);
+      const res = [];
+      if (di < 0) return res;
+      for (let i = T.off[di], e = T.off[di + 1]; i < e; i++) {
+        let ok = true;
+        for (let m = 0; m < masks.length; m++) { if (!masks[m][1][cols[masks[m][0]][i]]) { ok = false; break; } }
+        if (ok && restrict) for (let r = 0; r < restrict.length; r++) { if (cols[restrict[r][0]][i] !== restrict[r][1]) { ok = false; break; } }
+        if (ok) res.push(i);
+      }
+      return res;
+    }
+    function makeGetter(filt, restrict) {
+      const masks = filterMasks(filt), cache = new Map();
+      return (tn, di) => {
+        const k = tn + '|' + di;
+        if (!cache.has(k)) cache.set(k, selectIn(tn, di, filt, restrict, masks));
+        return cache.get(k);
+      };
+    }
+
+    /* ---------- filter bertingkat: Produk > Area > Cabang > Angke AB > Angke Harian ---------- */
+    function options(filt) {
+      const res = {};
+      FILTER_DIMS.forEach((dim, p) => {
+        const masks = [];
+        for (let q = 0; q < p; q++) {
+          const s = filt && filt[FILTER_DIMS[q]];
+          if (s && s.size) masks.push([FILTER_DIMS[q], setMask(FILTER_DIMS[q], [...s])]);
+        }
+        const seen = new Uint8Array(D[dim].length);
+        for (let i = 0; i < N; i++) {
+          let ok = true;
+          for (let m = 0; m < masks.length; m++) { if (!masks[m][1][C[masks[m][0]][i]]) { ok = false; break; } }
+          if (ok) seen[C[dim][i]] = 1;
+        }
+        const list = [];
+        seen.forEach((v, c) => { if (v) list.push(D[dim][c]); });
+        res[dim] = dim === 'pg' ? list.sort((a, b) => D.pg.indexOf(a) - D.pg.indexOf(b)) : list.sort((a, b) => (a === '-') - (b === '-') || a.localeCompare(b, 'id', { numeric: true }));
+      });
+      return res;
+    }
+    function sanitize(filt) {
+      const out = {};
+      FILTER_DIMS.forEach((dim) => {
+        const opts = options(out)[dim];
+        const keep = [...((filt && filt[dim]) || [])].filter((v) => opts.includes(v));
+        out[dim] = new Set(keep);
+      });
+      return out;
+    }
+
+    /* ---------- pembungkus: spec satu tanggal memakai tabel m ---------- */
+    const single = (calc) => (get, tgl, cx) => { const di = dIdx(tgl); return di < 0 ? null : calc(get('m', di), cx.ctx); };
+
+    /* ---------- Financial / Delinquensi / Collectability ---------- */
+    function finCalc(rows, ctx) {
+      const sA = new Float64Array(9), sN = new Float64Array(9);
+      let newA = 0, newN = 0, woA = 0, woN = 0;
+      for (let k = 0; k < rows.length; k++) {
+        const i = rows[k], bi = bHidx[C.bH[i]], o = C.od[i];
+        if (bi >= 0) { sA[bi] += C.sH[i]; sN[bi] += C.noa[i]; }
+        if (o === ODNEW) { newA += C.sH[i]; newN += C.noa[i]; }
+        let wo = false;
+        if (ctx.eom) wo = o === ODWO && C.prod[i] === R2;
+        else wo = C.prod[i] === R2 ? (bi === 7 || bi === 8) : bi === 8;
+        if (wo) { woA += C.sH[i]; woN += C.noa[i]; }
+      }
+      const sum = (arr, from) => { let s = 0; for (let b = from; b < 9; b++) s += arr[b]; return s; };
+      const adj = ctx.after ? 1 : 0;
+      const vals = {
+        asset: { a: sum(sA, 0) - adj * woA, n: sum(sN, 0) - adj * woN },
+        new: { a: newA, n: newN },
+        woin: { a: woA, n: woN }
+      };
+      DELQ_KEYS.forEach((k, j) => { vals['d:' + k] = { a: sum(sA, j + 1) - adj * woA, n: sum(sN, j + 1) - adj * woN }; });
+      BUCKETS.forEach((b, j) => { vals['c:' + b] = { a: sA[j], n: sN[j] }; });
+      const ratio = {};
+      for (const id in vals) ratio[id] = id === 'asset' ? null : ratioOf(vals[id].a, vals.asset.a);
+      return { vals, ratio };
+    }
+
+    /* ---------- Run Off ---------- */
+    function runoffSpec() {
+      const rows = [
+        { id: 'oa', label: 'Out of Asset', level: 0, expand: true },
+        { id: 'pa', label: 'Pembayaran Angsuran', level: 0, expand: true },
+        { id: 'tot', label: 'Total Run Off', level: 0, expand: true }
+      ];
+      const mOut = setMask('od', RUNOFF_OUT), mPay = setMask('od', RUNOFF_PAY);
+      function calc(rowsIdx) {
+        const v = { oa: { a: 0, n: 0 }, pa: { a: 0, n: 0 }, tot: { a: 0, n: 0 } };
+        let den = 0;
+        for (let k = 0; k < rowsIdx.length; k++) {
+          const i = rowsIdx[k], o = C.od[i];
+          if (mOut[o]) { v.oa.a += C.sAB[i]; v.oa.n += C.noa[i]; }
+          if (mPay[o]) v.pa.a += C.sAB[i] - C.sH[i]; // NOA "Pembayaran Angsuran" di Excel = AA - AA = 0
+          // penyebut Excel: saldo awal bulan, bucket HARIAN di 9 bucket, OD Movement bukan New
+          if (bHidx[C.bH[i]] >= 0 && o !== ODNEW) den += C.sAB[i];
+        }
+        v.tot = { a: v.oa.a + v.pa.a, n: v.oa.n + v.pa.n };
+        return { vals: v, ratio: { oa: ratioOf(v.oa.a, den), pa: ratioOf(v.pa.a, den), tot: ratioOf(v.tot.a, den) }, den };
+      }
+      return { rows, calcAt: single(calc), dims: ['hier'], levels: ['prod', 'area', 'cab'], pol: () => 'neutral' };
+    }
+
+    /* ---------- CKPN ---------- */
+    const PARTIAL = new Set(data.ckPartial || []);
+    function ckpnSpec(block) {
+      const rows = BUCKETS.map((b) => ({ id: 'c:' + b, label: b, level: 1, expand: true }));
+      rows.push({ id: 'tot', label: 'Biaya CKPN', level: 0, expand: true });
+      const T = TB.ck.cols;
+      const sums = (idxs, keyCol, valCol, woFilter) => {
+        const out = new Float64Array(9), km = keyCol === 'bH' ? bHidx : ovHidx;
+        for (let k = 0; k < idxs.length; k++) {
+          const i = idxs[k], b = km[T[keyCol][i]];
+          if (b < 0) continue;
+          if (woFilter !== undefined && T.wo[i] !== woFilter) continue;
+          out[b] += T[valCol][i];
+        }
+        return out;
+      };
+      function calcAt(get, tgl, cx) {
+        const di = dIdx(tgl);
+        const lm = compareDate(tgl, cx.mode), li = dIdx(lm), mi = dIdx(eomISO(lm));
+        if (di < 0 || li < 0 || mi < 0) return null;
+        let v;
+        if (block === 'today') {
+          // tanggal dgn POF kosong di sumber (Okt) -> Cadangan tidak bisa dihitung
+          if (PARTIAL.has(lm) || PARTIAL.has(tgl)) return null;
+          const a = sums(get('ck', di), 'bH', 'ae');
+          const b = sums(get('ck', li), 'bH', 'ae');
+          const w = sums(get('ck', mi), 'bH', 'ae', 1);
+          v = BUCKETS.map((_, j) => a[j] - (b[j] - w[j]));
+        } else {
+          const a = sums(get('ck', di), 'ovH', 'af');
+          const w = sums(get('ck', mi), 'bH', 'ae', 0);
+          v = BUCKETS.map((_, j) => a[j] - w[j]);
+        }
+        const vals = {}; let tot = 0;
+        BUCKETS.forEach((b, j) => { vals['c:' + b] = { a: v[j], n: 0 }; tot += v[j]; });
+        vals.tot = { a: tot, n: 0 };
+        return { vals, ratio: {} };
+      }
+      return { rows, calcAt, dims: ['hier'], levels: ['prod', 'area', 'cab'], pol: () => 'upbad', amountOnly: true };
+    }
+
+    /* ---------- OD Movement ---------- */
+    function odSpec(buckets) {
+      const one = buckets.length === 1;
+      let kids;
+      if (one) kids = OD_BY_BUCKET[buckets[0]].slice();
+      else {
+        const u = new Set(); buckets.forEach((b) => OD_BY_BUCKET[b].forEach((x) => u.add(x)));
+        kids = OD_ORDER.filter((x) => u.has(x));
+      }
+      const hasCur = buckets.includes('Current');
+      const rows = [{ id: 'tot', label: one ? buckets[0] : 'Total ' + buckets.length + ' bucket', level: 0, expand: true }];
+      kids.forEach((k) => rows.push({ id: 'od:' + k, label: k, level: 1, expand: true }));
+      if (hasCur) rows.push({ id: 'fe', label: 'Flow Ever', level: 1, expand: true, memo: true });
+      const bc = new Uint8Array(D.bAB.length); buckets.forEach((b) => { const c = cd('bAB', b); if (c >= 0) bc[c] = 1; });
+      const cur = cd('bAB', 'Current');
+      const kidCode = new Map(kids.map((k) => [cd('od', k), 'od:' + k]));
+      function calc(rowsIdx) {
+        const vals = { tot: { a: 0, n: 0 }, fe: { a: 0, n: 0 } };
+        kids.forEach((k) => (vals['od:' + k] = { a: 0, n: 0 }));
+        for (let k = 0; k < rowsIdx.length; k++) {
+          const i = rowsIdx[k], b = C.bAB[i];
+          if (!bc[b]) continue;
+          const o = C.od[i];
+          if (!(b === cur && o === ODNEW)) { vals.tot.a += C.sAB[i]; vals.tot.n += C.noa[i]; }
+          const id = kidCode.get(o);
+          if (id) { vals[id].a += C.sAB[i]; vals[id].n += C.noa[i]; }
+          if (b === cur && (C.flags[i] & 16)) { vals.fe.a += C.sAB[i]; vals.fe.n += C.noa[i]; }
+        }
+        const ratio = {}; let sr = 0, any = false;
+        for (const id in vals) {
+          if (id === 'tot') continue;
+          ratio[id] = ratioOf(vals[id].a, vals.tot.a);
+          if (id !== 'fe' && ratio[id] !== null) { sr += ratio[id]; any = true; }
+        }
+        ratio.tot = any ? sr : null;
+        return { vals, ratio };
+      }
+      const rowPred = (id) => (i) => {
+        if (!bc[C.bAB[i]]) return false;
+        if (id === 'tot') return !(C.bAB[i] === cur && C.od[i] === ODNEW);
+        if (id === 'fe') return C.bAB[i] === cur && (C.flags[i] & 16) > 0;
+        return C.od[i] === cd('od', id.slice(3));
+      };
+      return { rows, calcAt: single(calc), dims: ['hier'], levels: ['prod', 'area', 'cab', 'staff'], pol: () => 'neutral', rowPred };
+    }
+
+    /* ---------- Mesin Penyelesaian ---------- */
+    const mAB = {}, mH = {};
+    DELQ_KEYS.forEach((t) => { mAB[t] = setMask('ovAB', DELQ_SETS[t]); mH[t] = setMask('ovH', DELQ_SETS[t]); });
+    function mesinSums(rowsIdx) {
+      const b = {}, s = {};
+      DELQ_KEYS.forEach((t) => { b[t] = { a: 0, n: 0 }; s[t] = { a: 0, n: 0 }; });
+      for (let k = 0; k < rowsIdx.length; k++) {
+        const i = rowsIdx[k];
+        DELQ_KEYS.forEach((t) => {
+          if (mAB[t][C.ovAB[i]]) { b[t].a += C.sAB[i]; b[t].n += C.noa[i]; }
+          if (mH[t][C.ovH[i]]) { s[t].a += C.sH[i]; s[t].n += C.noa[i]; }
+        });
+      }
+      return { b, s };
+    }
+    function mesinSpec() {
+      const rows = [];
+      DELQ_KEYS.forEach((t) => {
+        rows.push({ id: 'h:' + t, label: t + ' AF', type: 'head' });
+        rows.push({ id: 'b:' + t, label: 'Bahan AF Awal Bulan', level: 1, expand: true });
+        rows.push({ id: 's:' + t, label: 'Saldo AF Harian', level: 1, expand: true });
+        rows.push({ id: 'p:' + t, label: 'Penyelesaian AF', level: 1, expand: true });
+      });
+      function calc(rowsIdx, ctx) {
+        const { b, s } = mesinSums(rowsIdx);
+        const vals = {}, ratio = {};
+        const asset = finCalc(rowsIdx, ctx).vals.asset;
+        vals.asset = asset;
+        DELQ_KEYS.forEach((t) => {
+          vals['b:' + t] = b[t]; vals['s:' + t] = s[t];
+          // Excel baru: Penyelesaian AF = Bahan - Saldo (file lama: Saldo - Bahan)
+          vals['p:' + t] = { a: b[t].a - s[t].a, n: b[t].n - s[t].n };
+          ratio['b:' + t] = ratioOf(b[t].a, asset.a);
+          ratio['s:' + t] = ratioOf(s[t].a, b[t].a);
+          ratio['p:' + t] = ratioOf(b[t].a - s[t].a, b[t].a);
+        });
+        return { vals, ratio };
+      }
+      return { rows, calcAt: single(calc), dims: ['hier'], levels: ['prod', 'area', 'cab'], pol: (id) => (id[0] === 'p' ? 'upgood' : 'neutral'), noNOA: true, target: 'mesin' };
+    }
+
+    /* ---------- Mesin Penyelesaian Harian ---------- */
+    function mharianSpec(af) {
+      const t = DELQ_KEYS[af];
+      const rows = [{ id: 'tot', label: 'Penyelesaian ' + t + ' AF', level: 0, expand: true }];
+      for (let k = 1; k <= 31; k++) rows.push({ id: 'd:' + k, label: 'Tanggal ' + k, level: 1, expand: true, day: k });
+      rows.push({ id: 'd:0', label: 'Tanpa tanggal ("-")', level: 1, expand: true, day: 0 });
+      const MD = TB.md.cols;
+      function calcAt(get, tgl) {
+        const di = dIdx(tgl);
+        if (di < 0) return null;
+        const { b, s } = mesinSums(get('m', di));
+        const vals = { tot: { a: b[t].a - s[t].a, n: 0 } };
+        for (let k = 0; k <= 31; k++) vals['d:' + k] = { a: 0, n: 0 };
+        const idx = get('md', di);
+        for (let k = 0; k < idx.length; k++) {
+          const i = idx[k];
+          if ((MD.mask[i] >> af) & 1) vals['d:' + MD.day[i]].a += MD.sAB[i];
+        }
+        return { vals, ratio: {} };
+      }
+      return { rows, calcAt, dims: ['hier'], levels: ['prod', 'area', 'cab'], pol: () => 'upgood', amountOnly: true, hideZero: true };
+    }
+
+    /* ---------- Regularity, Flagging Kuadran, Categori Bayar, Prediksi Gagal Bayar ---------- */
+    function fourSpec(kind, bucket) {
+      const bc = cd('bAB', bucket);
+      let defs; // [id, label, test(i), memo]
+      if (kind === 'reg') defs = REG_ROWS.map(([l, m]) => [l, l, (i) => (C.flags[i] & m) > 0, false]);
+      else {
+        const dim = { kuad: 'kuad', cat: 'catb', pred: 'pred' }[kind];
+        const list = { kuad: KUAD_ROWS, cat: CAT_ROWS, pred: PRED_ROWS }[kind];
+        defs = list.map((l) => { const c = cd(dim, l); return [l, l === '-' ? '- (kosong)' : l, (i) => C[dim][i] === c, false]; });
+        const cb = cd(dim, BLANK);
+        if (cb >= 0) defs.push([BLANK, 'Sel kosong di data', (i) => C[dim][i] === cb, true]);
+      }
+      const rows = [{ id: 'tot', label: 'Total ' + bucket, level: 0, expand: true }];
+      defs.forEach(([id, label, , memo]) => rows.push({ id: 'r:' + id, label, level: 1, expand: true, memo }));
+      const base = (i) => C.bAB[i] === bc && C.od[i] !== ODNEW;
+      function calc(rowsIdx) {
+        const vals = { tot: { a: 0, n: 0 } };
+        defs.forEach(([id]) => (vals['r:' + id] = { a: 0, n: 0 }));
+        for (let k = 0; k < rowsIdx.length; k++) {
+          const i = rowsIdx[k];
+          if (!base(i)) continue;
+          vals.tot.a += C.sAB[i]; vals.tot.n += C.noa[i];
+          for (let d = 0; d < defs.length; d++) if (defs[d][2](i)) { const v = vals['r:' + defs[d][0]]; v.a += C.sAB[i]; v.n += C.noa[i]; }
+        }
+        const ratio = { tot: null };
+        defs.forEach(([id]) => (ratio['r:' + id] = ratioOf(vals['r:' + id].a, vals.tot.a)));
+        return { vals, ratio };
+      }
+      const rowPred = (id) => (i) => base(i) && (id === 'tot' || defs.find((d) => 'r:' + d[0] === id)[2](i));
+      return { rows, calcAt: single(calc), dims: ['hier'], levels: ['od', 'prod', 'area', 'cab', 'staff'], pol: () => 'neutral', rowPred, bucket };
+    }
+
+    function getSpec(tab, o) {
+      o = o || {};
+      if (tab === 'delq') return { rows: DELQ_KEYS.map((k) => ({ id: 'd:' + k, label: k, level: 0, expand: true })), calcAt: single(finCalc), dims: ['hier'], levels: ['prod', 'area', 'cab'], pol: () => 'upbad', target: 'delq' };
+      if (tab === 'collect') return { rows: BUCKETS.map((b) => ({ id: 'c:' + b, label: b, level: 0, expand: true })), calcAt: single(finCalc), dims: ['hier'], levels: ['prod', 'area', 'cab'], pol: (id) => (id === 'c:Current' ? 'upgood' : 'upbad') };
+      if (tab === 'runoff') return runoffSpec();
+      if (tab === 'ckpn') return ckpnSpec(o.block || 'today');
+      if (tab === 'od') return odSpec(o.buckets && o.buckets.length ? o.buckets : ['Current']);
+      if (tab === 'mesin') return mesinSpec();
+      if (tab === 'mharian') return mharianSpec(o.af || 0);
+      return fourSpec(tab, o.bucket || 'Current');
+    }
+
+    /* ---------- Target (sheet Target, KPI 5) ---------- */
+    // Kunci Excel: Label & Produk. Label = cabang bila satu cabang dipilih, area bila satu area, selain itu "Nasional".
+    function targetLookup(filt, restrict) {
+      const sel = (dim) => {
+        let last = null;
+        (restrict || []).forEach((r) => { if (r[0] === dim) last = r[1]; });
+        if (last !== null) return [D[dim][last]];
+        const s = filt && filt[dim];
+        return s && s.size ? [...s] : [];
+      };
+      const cab = sel('cab'), area = sel('area'), prod = sel('prod');
+      let label;
+      if (cab.length === 1) label = cab[0]; else if (cab.length > 1) return null;
+      else if (area.length === 1) label = area[0]; else if (area.length > 1) return null;
+      else label = 'Nasional';
+      let p;
+      if (prod.length === 0) p = 'All'; else if (prod.length === 1) p = prod[0]; else return null;
+      const v = data.target[label + p];
+      return v ? { vals: v, label, prod: p } : null;
+    }
+    // Target & Gap satu baris (hanya kolom cutoff, seperti Excel). Mengembalikan null bila tidak ada.
+    function rowTarget(spec, rowId, resC, tl, cx) {
+      if (!spec.target || !tl || !resC) return null;
+      const t = rowId.slice(2), j = DELQ_KEYS.indexOf(t);
+      if (j < 0) return null;
+      const tv = tl.vals[j];
+      const asset = resC.vals.asset && resC.vals.asset.a;
+      if (spec.target === 'delq') {
+        const ta = tv > 1 ? tv : tv * asset;
+        const tr = tv > 1 ? ratioOf(tv, asset) : tv;
+        const v = resC.vals[rowId].a, r = resC.ratio[rowId];
+        return { ta, ga: v - ta, tr, gr: tr == null || r == null ? null : r - tr };
+      }
+      // Mesin Penyelesaian: E(bahan)=E(saldo)=target Delq; F=E-B; E(penyelesaian)=hari/hari kerja * F(bahan) * -1
+      const ta0 = tv > 1 ? tv : tv * asset;
+      const bV = resC.vals['b:' + t].a;
+      if (rowId[0] === 'b' || rowId[0] === 's') return { ta: ta0, ga: ta0 - resC.vals[rowId].a, tr: null, gr: null };
+      const tgtP = (parse(cx.cutISO).getUTCDate() / workdaysInMonth(cx.cutISO)) * (ta0 - bV) * -1;
+      return { ta: tgtP, ga: resC.vals[rowId].a - tgtP, tr: null, gr: null };
+    }
+
+    /* ---------- evaluasi tabel & breakdown ---------- */
+    function context(state) {
+      const cutISO = DATES[data.cutOptions[state.cut]];
+      const cmpISO = compareDate(cutISO, state.cmpMode);
+      const cmpIdx = dIdx(cmpISO);
+      return { cutISO, cmpISO, cmpIdx, mode: state.cmpMode, ctx: { after: state.delq === 'after', eom: isEOM(cutISO) } };
+    }
+    function evalSpec(spec, state, cx) {
+      const get = makeGetter(state.filters, null);
+      const c = spec.calcAt(get, cx.cutISO, cx);
+      const p = spec.calcAt(get, cx.cmpISO, cx);
+      const tl = spec.target ? targetLookup(state.filters, []) : null;
+      const tg = {};
+      if (tl && c) spec.rows.forEach((r) => { if (r.type !== 'head') { const x = rowTarget(spec, r.id, c, tl, cx); if (x) tg[r.id] = x; } });
+      return { c, p, tg, hasTarget: !!tl };
+    }
+    function groupBy(rows, dim, cols) {
+      const m = new Map(), col = cols[dim];
+      for (let k = 0; k < rows.length; k++) { const c = col[rows[k]]; let a = m.get(c); if (!a) m.set(c, (a = [])); a.push(rows[k]); }
+      return m;
+    }
+    // Breakdown satu baris tabel menurut satu dimensi. Rasio dihitung per kelompok (pencapaian masing-masing).
+    function breakdown(spec, rowId, dim, state, cx, restrict) {
+      const items = [];
+      if (dim === 'od') {
+        const filt = (di) => selectIn('m', di, state.filters, restrict);
+        const rc = filt(dIdx(cx.cutISO)), rp = cx.cmpIdx >= 0 ? filt(cx.cmpIdx) : null;
+        const pred = spec.rowPred(rowId);
+        const tot = (rows) => { let a = 0, n = 0; rows.forEach((i) => { if (pred(i)) { a += C.sAB[i]; n += C.noa[i]; } }); return { a, n }; };
+        const totC = tot(rc), totP = rp ? tot(rp) : null;
+        const agg = (rows) => { const m = new Map(); rows.forEach((i) => { if (!pred(i)) return; const o = C.od[i]; const v = m.get(o) || { a: 0, n: 0 }; v.a += C.sAB[i]; v.n += C.noa[i]; m.set(o, v); }); return m; };
+        const mc = agg(rc), mp = rp ? agg(rp) : new Map();
+        new Set([...mc.keys(), ...mp.keys()]).forEach((o) => {
+          const c = mc.get(o) || { a: 0, n: 0 }, p = rp ? mp.get(o) || { a: 0, n: 0 } : null;
+          items.push({ key: o, label: D.od[o], c: { a: c.a, n: c.n, r: ratioOf(c.a, totC.a) }, p: p ? { a: p.a, n: p.n, r: ratioOf(p.a, totP.a) } : null });
+        });
+        const rank = (l) => { const i = OD_ORDER.indexOf(l); return i < 0 ? 99 : i; };
+        items.sort((x, y) => rank(x.label) - rank(y.label));
+        return items;
+      }
+      const base = makeGetter(state.filters, restrict && restrict.length ? restrict : null);
+      // tabel & tanggal yang dibutuhkan spec (dideteksi dengan getter pengintai)
+      const need = new Map();
+      const probe = (tn, di) => { need.set(tn + '|' + di, [tn, di]); return []; };
+      spec.calcAt(probe, cx.cutISO, cx); spec.calcAt(probe, cx.cmpISO, cx);
+      const groups = new Map();
+      need.forEach(([tn, di], k) => groups.set(k, groupBy(base(tn, di), dim, TB[tn].cols)));
+      const nodeGet = (g) => (tn, di) => { const m = groups.get(tn + '|' + di); return (m && m.get(g)) || []; };
+      const keys = new Set();
+      groups.forEach((m) => m.forEach((_, g) => keys.add(g)));
+      keys.forEach((g) => {
+        const ng = nodeGet(g);
+        const ec = spec.calcAt(ng, cx.cutISO, cx), ep = spec.calcAt(ng, cx.cmpISO, cx);
+        if (!ec) return;
+        const it = {
+          key: g, label: D[dim][g],
+          c: { a: ec.vals[rowId].a, n: ec.vals[rowId].n, r: ec.ratio[rowId] },
+          p: ep ? { a: ep.vals[rowId].a, n: ep.vals[rowId].n, r: ep.ratio[rowId] } : null
+        };
+        if (spec.target) {
+          const tl = targetLookup(state.filters, (restrict || []).concat([[dim, g]]));
+          it.tg = rowTarget(spec, rowId, ec, tl, cx);
+        }
+        items.push(it);
+      });
+      items.sort((x, y) => Math.abs(y.c.a) - Math.abs(x.c.a));
+      return items.filter((it) => it.c.a !== 0 || it.c.n !== 0 || (it.p && (it.p.a !== 0 || it.p.n !== 0)));
+    }
+
+    return { data, options, sanitize, getSpec, context, evalSpec, breakdown, finCalc, targetLookup, dims: D };
+  }
+
+  const api = { createEngine, compareDate, isEOM, workdaysInMonth, BUCKETS, DELQ_KEYS, FILTER_DIMS, OD_BY_BUCKET, OD_ORDER };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+(function(){
+'use strict';
+const E=window.Engine; let ENG=null;
+const BUCKETS=E.BUCKETS;
+const $app=document.getElementById('app');
+const MON=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf=d=>new Intl.NumberFormat('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const NF0=nf(0),NF1=nf(1),NF2=nf(2),NF3=nf(3);
+const dlabel=s=>{const p=s.split('-');return p[2]+' '+MON[+p[1]-1]+' '+p[0];};
+const dshort=s=>{const p=s.split('-');return (+p[2])+' '+MON[+p[1]-1];};
+const disp=l=>l==='-'?'(kosong)':l;
+const DIMN={prod:'Produk',area:'Area',cab:'Nama Cabang',angAB:'Angke (Awal Bulan)',angH:'Angke (Harian)',pg:'Prediksi Gagal Bayar',staff:'Staff',od:'OD Movement',hier:'Produk › Area › Cabang'};
+const TABS=[['runoff','Run Off'],['ckpn','CKPN'],['delq','Delinquensi'],['collect','Collectability'],['od','OD Movement'],['mesin','Mesin Penyelesaian'],['mharian','Mesin Harian'],['reg','Regularity'],['kuad','Flagging Kuadran'],['cat','Kategori Bayar'],['pred','Prediksi Gagal Bayar']];
+const FOUR=['reg','kuad','cat','pred'];
+const ICON='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const S={cut:0,cmpMode:'tgl',delq:'before',view:'amount',tab:'delq',
+  filters:{prod:new Set(),area:new Set(),cab:new Set(),angAB:new Set(),angH:new Set(),pg:new Set()},
+  bucket:{reg:'Current',kuad:'Current',cat:'Current',pred:'Current'},
+  odOne:'1-30',odMulti:new Set(['1-30','31-60']),ckBlock:'today',mhAF:0,
+  open:new Set(['delq||d:0+']),sec:new Set(['delq||d:0+|hier']),all:new Set(),dd:null,fOpen:true};
+
+/* ---------- format ---------- */
+function unitFor(vals){const m=Math.max(0,...vals.filter(v=>v!=null&&isFinite(v)).map(Math.abs));return m>=1e9?{d:1e9,n:'miliar'}:m>=1e6?{d:1e6,n:'juta'}:{d:1,n:'rupiah'};}
+function amtParts(v){const a=Math.abs(v);let d=1,n='rupiah',f=NF0;if(a>=1e12){d=1e12;n='triliun';f=NF3}else if(a>=1e9){d=1e9;n='miliar';f=NF3}else if(a>=1e6){d=1e6;n='juta';f=NF3}else if(a>=1e3){d=1e3;n='ribu';f=NF3}return {s:f.format(v/d),n:n};}
+const fAmt=v=>{if(v==null)return '–';if(Math.abs(v)<0.5)return '0';const p=amtParts(v);return p.s+' <span class="u">'+p.n+'</span>';};
+const plain=h=>String(h).replace(/<[^>]+>/g,'');
+const fPct=r=>r==null?'–':NF2.format(r*100)+'%';
+const fNoa=n=>n==null?'–':NF0.format(n);
+function metric(cell,view){return cell?(view==='amount'?cell.a:view==='noa'?cell.n:cell.r):null;}
+function fmtM(v,view,u){return v==null?'–':view==='amount'?fAmt(v):view==='noa'?fNoa(v):fPct(v);}
+function diffHTML(c,p,view,u,pol,compact){
+  if(c==null||p==null)return '<span class="na">–</span>';
+  const x=view==='ratio'?(c-p)*100:c-p;
+  let s,unitS='';
+  let numS;
+  if(view==='amount'){const ax=Math.abs(x);if(ax<0.5){s='0';}else{const q=amtParts(ax);s=q.s+' <span class="u">'+q.n+'</span>';}numS=s.split(' ')[0];}else if(view==='noa'){s=NF0.format(Math.abs(x));}else{s=NF2.format(Math.abs(x));unitS=' pp';}
+  const zero=/^[0.,]+$/.test(numS||s);
+  const sign=zero?'':x>0?'+':'−';
+  let cls='flat';
+  if(!zero){const up=x>0;cls=pol==='upgood'?(up?'good':'bad'):pol==='upbad'?(up?'bad':'good'):'flat';}
+  const arrow=zero?'':x>0?'▲ ':'▼ ';
+  return '<span class="delta '+cls+'">'+arrow+sign+s+unitS+'</span>';
+}
+const polOf=(spec,id)=>spec.pol(id);
+
+/* ---------- komponen ---------- */
+function ddHTML(id,label,opts,sel,searchable){
+  const open=S.dd===id;
+  const dp=id==='pg'?String:disp;const txt=sel.size===0?'Semua':sel.size===1?dp([...sel][0]):sel.size+' dipilih';
+  return '<div class="dd" data-dd="'+id+'"><span class="lbl">'+label+'</span><button type="button" class="dd-btn" data-act="dd" data-id="'+id+'" aria-expanded="'+open+'" data-on="'+(sel.size?1:0)+'"><span>'+esc(txt)+'</span>'+
+   '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>'+
+   (open?'<div class="dd-panel"><div class="dd-tools"><span class="sub2">'+opts.length+' pilihan'+(id in S.filters?' (sesuai filter di atasnya)':'')+'</span><span><button type="button" data-act="dd-all" data-id="'+id+'">Pilih semua</button><button type="button" data-act="dd-none" data-id="'+id+'">Kosongkan</button></span></div>'+
+   (searchable?'<input type="search" placeholder="Cari…" data-act="dd-search" aria-label="Cari '+label+'">':'')+
+   '<div class="dd-list">'+(opts.length?opts.map(o=>'<label data-v="'+esc(o.toLowerCase())+'"><input type="checkbox" data-act="dd-opt" data-id="'+id+'" value="'+esc(o)+'"'+(sel.has(o)?' checked':'')+'> <span>'+esc(dp(o))+'</span></label>').join(''):'<div class="dd-empty">Tidak ada data</div>')+'</div></div>':'')+'</div>';
+}
+const segHTML=(act,val,items)=>'<div class="seg" role="group">'+items.map(([v,l])=>'<button type="button" data-act="'+act+'" data-v="'+v+'" aria-pressed="'+(val===v)+'">'+l+'</button>').join('')+'</div>';
+
+function filtersHTML(cx,opts){
+  if(!S.fOpen){
+    const parts=[dlabel(cx.cutISO)+(S.cut===0?' (terbaru)':' (sebelumnya)'),S.cmpMode==='tgl'?'vs Tgl':'vs H-EOM',S.delq==='after'?'After WO':'Before WO','Pembanding '+dlabel(cx.cmpISO),{amount:'Amount',ratio:'Ratio',noa:'NOA'}[S.view]];
+    E.FILTER_DIMS.forEach(d=>{if(S.filters[d].size)parts.push(DIMN[d]+': '+[...S.filters[d]].map(x=>d==='pg'?x:disp(x)).join(', '));});
+    return '<div class="filters collapsed"><div class="fsum">'+parts.map(p=>'<span class="chip">'+esc(p)+'</span>').join('')+'</div><button type="button" class="btn-ghost" data-act="ftoggle" aria-expanded="false">Tampilkan filter</button></div>'+
+      (cx.cmpIdx<0?'<p class="note">Data pembanding '+dlabel(cx.cmpISO)+' belum ada di file ini, jadi kolom pembanding dan Diff dikosongkan.</p>':'');
+  }
+  const dateOpts=ENG.data.cutOptions.map((di,k)=>[k,ENG.data.dates[di]]);
+  return '<div class="filters">'+
+   '<div class="frow">'+
+    '<div class="fld"><label class="lbl" for="cut">Cutoff</label><select id="cut" data-act="cut">'+dateOpts.map(([i,d],k)=>'<option value="'+i+'"'+(S.cut===i?' selected':'')+'>'+dlabel(d)+(k===0?' (terbaru)':' (sebelumnya)')+'</option>').join('')+'</select></div>'+
+    '<div class="fld"><span class="lbl">Tampilan Tgl by</span>'+segHTML('cmpMode',S.cmpMode,[['tgl','vs Tgl'],['eom','vs H-EOM']])+'</div>'+
+    '<div class="fld"><span class="lbl">Jenis Delq</span>'+segHTML('delq',S.delq,[['before','Before WO'],['after','After WO']])+'</div>'+
+    '<div class="fld" title="'+(S.view==='amount'?'Saldo pokok dalam rupiah':S.view==='ratio'?'Persen terhadap penyebut tiap baris':'Jumlah akun (NOA)')+'"><span class="lbl">Tampilkan sebagai</span>'+segHTML('view',S.view,[['amount','Amount'],['ratio','Ratio'],['noa','NOA']])+'</div>'+
+    '<span class="chip" title="Rumus: vs Tgl = tanggal yang sama bulan lalu; vs H-EOM = jarak ke akhir bulan yang sama di bulan lalu">Pembanding: '+dlabel(cx.cmpISO)+'</span>'+
+    '<button type="button" class="btn-ghost btn-hide" data-act="ftoggle" aria-expanded="true">Sembunyikan filter</button>'+
+   '</div>'+
+   '<div class="frow">'+
+    ddHTML('prod','Produk',opts.prod,S.filters.prod,false)+ddHTML('area','Area',opts.area,S.filters.area,false)+ddHTML('cab','Nama Cabang',opts.cab,S.filters.cab,true)+
+    ddHTML('angAB','Angke (Awal Bulan)',opts.angAB,S.filters.angAB,false)+ddHTML('angH','Angke (Harian)',opts.angH,S.filters.angH,false)+ddHTML('pg','Prediksi Gagal Bayar',opts.pg,S.filters.pg,false)+
+    '<button type="button" class="btn-ghost" data-act="reset">Reset filter</button>'+
+   '</div></div>'+
+   (cx.cmpIdx<0?'<p class="note">Data pembanding '+dlabel(cx.cmpISO)+' belum ada di file ini, jadi kolom pembanding dan Diff dikosongkan.</p>':'');
+}
+
+function cardsHTML(cx){
+  const r=ENG.evalSpec(ENG.getSpec('collect'),S,cx);const v=S.view;
+  const cell=(res,id)=>res?{a:res.vals[id].a,n:res.vals[id].n,r:res.ratio[id]}:null;
+  const dateC=dshort(cx.cutISO),dateP=dshort(cx.cmpISO);
+  function cmpRow(c,p,pol,view,u){return '<div class="cmpline"><span>vs '+dateP+': <b>'+(p==null?'–':fmtM(p,view,u))+'</b></span>'+diffHTML(c,p,view,u,pol)+'</div>';}
+  const sfx=(view)=>view==='amount'?'':view==='noa'?'NOA':'dari Asset';
+  // Asset
+  const uA=unitFor([r.c.vals.asset.a,r.p&&r.p.vals.asset.a]);
+  const aC=r.c.vals.asset,aP=r.p&&r.p.vals.asset;
+  const av=v==='noa'?'noa':'amount';
+  const asset='<div class="card"><h3><span>Asset</span><span class="sub2">'+dateC+'</span></h3><div class="big">'+(av==='noa'?fNoa(aC.n):fAmt(aC.a,uA))+'<small>'+(av==='noa'?'NOA':'')+'</small></div>'+
+    cmpRow(av==='noa'?aC.n:aC.a,aP?(av==='noa'?aP.n:aP.a):null,'upgood',av,uA)+
+    '<div class="sub2">'+(v==='ratio'?'Asset menjadi pembagi semua rasio. ':'')+(S.delq==='after'?'Sudah dikurangi WO In ':'Sebelum WO ')+'('+(av==='noa'?fNoa(r.c.vals.woin.n)+' NOA':'Rp '+fAmt(r.c.vals.woin.a))+').</div></div>';
+  // New
+  const nC=cell(r.c,'new'),nP=cell(r.p,'new');
+  const uN=unitFor([nC.a,nP&&nP.a]);
+  const nm=metric(nC,v),npm=nP?metric(nP,v):null;
+  const nw='<div class="card"><h3><span>New</span><span class="sub2">'+dateC+'</span></h3><div class="big">'+fmtM(nm,v,uN)+'<small>'+sfx(v)+'</small></div>'+
+    cmpRow(nm,npm,'upgood',v,uN)+'<div class="sub2">Pencairan baru (OD Movement New)'+(v==='ratio'?'. Rasio New ÷ Asset adalah usulan tambahan.':'.')+'</div></div>';
+  // Run Off (total saja, rincian kecil di bawahnya)
+  const ro=ENG.evalSpec(ENG.getSpec('runoff'),S,cx);
+  const rt=cell(ro.c,'tot'),rtp=cell(ro.p,'tot'),rm=metric(rt,v),rpm=rtp?metric(rtp,v):null;
+  const rows2=[['oa','Out of Asset'],['pa','Pembayaran']];
+  const roc='<div class="card"><h3><span>Run Off</span><span class="sub2">'+dateC+'</span></h3><div class="big">'+fmtM(rm,v)+'<small>'+(v==='amount'?'total':v==='noa'?'NOA':'dari saldo awal bulan')+'</small></div>'+
+    cmpRow(rm,rpm,'neutral',v)+
+    '<div class="minis">'+rows2.map(([id,l])=>{const c=cell(ro.c,id),p=cell(ro.p,id);return '<b>'+l+'</b><span class="v">'+fmtM(metric(c,v),v)+'</span><span>'+diffHTML(metric(c,v),p?metric(p,v):null,v,null,'neutral')+'</span>';}).join('')+'</div></div>';
+  // CKPN (Amount saja): Today besar, Asumsi Flow di bawah
+  const ck=ENG.evalSpec(ENG.getSpec('ckpn',{block:'today'}),S,cx),cf=ENG.evalSpec(ENG.getSpec('ckpn',{block:'flow'}),S,cx);
+  const kc=ck.c&&ck.c.vals.tot.a,kp=ck.p?ck.p.vals.tot.a:null;
+  const fc=cf.c&&cf.c.vals.tot.a,fp=cf.p?cf.p.vals.tot.a:null;
+  const ckc='<div class="card"><h3><span>CKPN</span><span class="sub2">'+dateC+'</span></h3><div class="big">'+(kc==null?'–':fAmt(kc))+'<small>Biaya Today</small></div>'+
+    cmpRow(kc,kp,'upbad','amount')+
+    '<div class="minis"><b>Asumsi Flow</b><span class="v">'+(fc==null?'–':fAmt(fc))+'</span><span>'+diffHTML(fc,fp,'amount',null,'upbad')+'</span></div>'+
+    (v!=='amount'?'<div class="sub2">CKPN hanya tersedia dalam Amount.</div>':'')+'</div>';
+  // Delinquensi: Current (dari Collectability) besar, 0+..90+ kecil
+  const keys=E.DELQ_KEYS;
+  const curC=cell(r.c,'c:Current'),curP=cell(r.p,'c:Current');
+  const cm=metric(curC,v),cpm=curP?metric(curP,v):null;
+  const dq='<div class="card"><h3><span>Delinquensi</span><span class="sub2">'+dateC+' · '+(S.delq==='after'?'After WO':'Before WO')+'</span></h3><div class="big">'+fmtM(cm,v)+'<small>Current '+sfx(v)+'</small></div>'+
+    cmpRow(cm,cpm,'upgood',v)+
+    '<div class="minis">'+keys.map(k=>{const c=cell(r.c,'d:'+k),p=cell(r.p,'d:'+k);return '<b>'+k+'</b><span class="v">'+fmtM(metric(c,v),v)+'</span><span>'+diffHTML(metric(c,v),p?metric(p,v):null,v,null,'upbad')+'</span>';}).join('')+'</div></div>';
+  return '<div class="cards">'+asset+nw+roc+ckc+dq+'</div>';
+}
+
+/* ---------- tabel ---------- */
+function cellOf(res,id){const x=res&&res.vals[id];return x?{a:x.a,n:x.n,r:res.ratio[id]}:null;}
+function hintFor(tab,rowId,dim,rowLabel,spec){
+  if(dim==='od')return 'Porsi dari total “'+rowLabel+'”: tiap OD Movement ÷ total baris ini.';
+  if(dim==='hier'){
+    const lv=spec.levels;
+    if(tab==='ckpn')return 'Buka '+LVS[lv[0]]+' untuk melihat '+lv.slice(1).map(l=>LVS[l]).join(', lalu ')+'-nya. Nilai CKPN dihitung ulang untuk tiap node (hanya Amount, tanpa rasio).';
+    if(tab==='mharian')return 'Penyelesaian “'+rowLabel+'” dipecah menurut '+lv.map(l=>LVS[l]).join(' › ')+'. Buka node untuk turun ke tingkat berikutnya.';
+    const den=tab==='delq'||tab==='collect'?'Asset':tab==='mesin'?(rowId[0]==='b'?'Asset':'Bahan AF Awal Bulan'):tab==='runoff'?'saldo awal bulan':'total bucket';
+    if(lv[0]==='od')return 'Buka OD Movement untuk melihat produk, lalu area, cabang dan staff-nya. Rasio tingkat OD Movement = porsi dari total “'+rowLabel+'”. Tingkat di bawahnya = '+rowLabel+' ÷ total bucket milik node itu sendiri.';
+    return 'Buka '+LVS[lv[0]]+' untuk melihat '+lv.slice(1).map(l=>LVS[l]).join(', lalu ')+'-nya. Rasio dihitung per node: '+rowLabel+' ÷ '+den+' milik node itu sendiri.'+(spec.target?' Target node diambil dari sheet Target (label node + produk).':'');
+  }
+  const d=DIMN[dim].toLowerCase();
+  return 'Rasio per '+d+': '+rowLabel+' ÷ penyebut milik '+d+' itu sendiri.';
+}
+const LVN={prod:'Produk',area:'Area',cab:'Cabang',staff:'Staff',od:'OD Movement'};
+const LVS={prod:'produk',area:'area',cab:'cabang',staff:'staff',od:'OD Movement'};
+const titleOf=spec=>spec.levels.map(l=>LVN[l]).join(' › ');
+const NA2='<div class="c tcol"><span class="na">–</span></div><div class="c"><span class="na">–</span></div>';
+function tgtCells(tg,spec,rowId,tc){
+  if(!tc)return '';
+  if(!tg)return NA2;
+  const pol=spec.pol(rowId);
+  if(tc==='ratio')return tg.tr==null?NA2:'<div class="c tcol">'+fPct(tg.tr)+'</div><div class="c gp">'+(tg.gr==null?'–':diffHTML(tg.gr,0,'ratio',null,pol))+'</div>';
+  return '<div class="c tcol">'+fAmt(tg.ta)+'</div><div class="c gp">'+diffHTML(tg.ga,0,'amount',null,pol)+'</div>';
+}
+function hierHTML(spec,tab,row,cx,view,baseKey,restrict,lvl,u,tc){
+  const LV=spec.levels,last=LV.length-1;
+  const items=ENG.breakdown(spec,row.id,LV[lvl],S,cx,restrict);
+  const listKey=baseKey+'>'+restrict.map(r=>r[1]).join('>');
+  if(!u){u=unitFor(items.flatMap(it=>[it.c.a,it.p&&it.p.a]));}
+  const all=S.all.has(listKey),shown=all?items:items.slice(0,12);
+  let h='';
+  shown.forEach(it=>{
+    const c=metric(it.c,view),p=it.p?metric(it.p,view):null;
+    const nk=listKey+'>'+it.key,open=lvl<last&&S.sec.has(nk);
+    h+='<div class="tr hn'+(open?' exp2':'')+'"><div class="lab" style="padding-left:'+(lvl*18)+'px">'+
+      (lvl<last?'<button type="button" class="tg" data-act="sec" data-k="'+esc(nk)+'" aria-expanded="'+open+'" aria-label="Buka '+esc(disp(it.label))+'">'+ICON+'</button>':'<span class="tg"></span>')+
+      '<span class="t" title="'+LVN[LV[lvl]]+': '+esc(disp(it.label))+'">'+esc(disp(it.label))+'</span></div>'+
+      '<div class="c">'+fmtM(c,view,u)+'</div><div class="c">'+(p==null?'–':fmtM(p,view,u))+'</div><div class="c">'+diffHTML(c,p,view,u,spec.pol(row.id))+'</div>'+tgtCells(it.tg,spec,row.id,tc)+'</div>';
+    if(open)h+=hierHTML(spec,tab,row,cx,view,baseKey,restrict.concat([[LV[lvl],it.key]]),lvl+1,u,tc).h;
+  });
+  if(items.length>12)h+='<button type="button" class="more" data-act="all" data-k="'+esc(listKey)+'">'+(all?'Tampilkan 12 teratas':'Tampilkan semua '+items.length+' '+LVS[LV[lvl]])+'</button>';
+  if(!items.length)h+='<div class="tr"><span class="na">Tidak ada data untuk filter ini.</span></div>';
+  return {h:h,count:items.length,u:u};
+}
+function breakdownHTML(spec,tab,panel,row,cx,view,rowKey,tc){
+  const sk=rowKey+'|hier';
+  const r=hierHTML(spec,tab,row,cx,view,sk,[],0,null,tc);
+  return '<div class="bd"><div class="sec"><div class="sec-note">'+esc(hintFor(tab,row.id,'hier',row.label,spec))+'</div>'+r.h+'</div></div>';
+}
+function tableHTML(spec,tab,panel,cx,title,extra){
+  const view=spec.amountOnly?'amount':S.view,res=ENG.evalSpec(spec,S,cx);
+  let rows=spec.rows.filter(r=>r.type!=='head');
+  let cells=rows.map(r=>[r,cellOf(res.c,r.id),cellOf(res.p,r.id)]);
+  let hidden=0;
+  if(spec.hideZero){const keep=cells.filter(([r,c,p])=>r.id==='tot'||(c&&c.a!==0)||(p&&p.a!==0));hidden=cells.length-keep.length;cells=keep;rows=keep.map(x=>x[0]);}
+  const show=new Set(rows.map(r=>r.id));
+  const u=unitFor(cells.flatMap(([,c,p])=>[c&&c.a,p&&p.a]));
+  const noData=spec.noNOA&&view==='noa';
+  let tc=null;
+  if(spec.target&&res.hasTarget&&view!=='noa'&&!(spec.target==='mesin'&&view==='ratio'))tc=view==='ratio'?'ratio':'amount';
+  const tnote=spec.target&&!res.hasTarget?'<span class="sub2">Target tidak ada untuk pilihan filter ini. Target tersedia bila Produk = Semua/R2/R4 dan paling banyak satu Area atau satu Cabang.</span>':spec.target&&view==='noa'?'<span class="sub2">NOA tidak punya target di Excel.</span>':spec.target==='mesin'&&view==='ratio'?'<span class="sub2">Rasio Mesin Penyelesaian tidak punya target di Excel.</span>':'';
+  const onote=spec.amountOnly&&S.view!=='amount'?'<span class="sub2">Tab ini hanya tersedia dalam Amount.</span>':'';
+  const th=tc?'<div class="c tcol">Target<span>'+(tc==='ratio'?'Rasio':'Amount')+'</span></div><div class="c">Gap<span>'+(tc==='ratio'?'poin persen':'Rp')+'</span></div>':'';
+  let out='<div class="box"><div class="box-h"><div><h3>'+title+'</h3>'+tnote+onote+'</div>'+(extra||'')+'</div><div class="tscroll"><div class="tbl'+(tc?' wt':'')+'">'+
+   '<div class="tr th"><div></div><div class="c">'+dshort(cx.cutISO)+'<span>Cutoff'+(view==='amount'?' · Rp':'')+'</span></div><div class="c">'+dshort(cx.cmpISO)+'<span>Pembanding</span></div><div class="c">Diff<span>'+(view==='ratio'?'poin persen':'cutoff − pembanding')+'</span></div>'+th+'</div>';
+  spec.rows.forEach(row=>{
+    if(row.type==='head'){out+='<div class="tr head"><div>'+esc(row.label)+'</div><div></div><div></div><div></div>'+(tc?'<div></div><div></div>':'')+'</div>';return;}
+    if(!show.has(row.id))return;
+    const c=cellOf(res.c,row.id),p=cellOf(res.p,row.id);
+    const cm=noData?null:metric(c,view),pm=noData||!p?null:metric(p,view);
+    const key=tab+'|'+panel+'|'+row.id,isOpen=S.open.has(key);
+    out+='<div class="tr '+(row.level?'l1':'par')+(row.memo?' memo':'')+(isOpen?' exp':'')+'"><div class="lab">'+
+      (row.expand?'<button type="button" class="tg" data-act="row" data-k="'+esc(key)+'" aria-expanded="'+isOpen+'" aria-label="Breakdown '+esc(row.label)+'">'+ICON+'</button>':'')+
+      '<span class="t">'+esc(row.label)+'</span></div><div class="c">'+(noData?'<span class="na">–</span>':fmtM(cm,view,u))+'</div><div class="c">'+(pm==null?'<span class="na">–</span>':fmtM(pm,view,u))+'</div><div class="c">'+(noData?'':diffHTML(cm,pm,view,u,polOf(spec,row.id)))+'</div>'+tgtCells(res.tg[row.id],spec,row.id,tc)+'</div>';
+    if(isOpen&&!noData)out+=breakdownHTML(spec,tab,panel,row,cx,view,key,tc);
+  });
+  if(hidden)out+='<div class="tr"><span class="sub2">'+hidden+' baris bernilai 0 di kedua tanggal disembunyikan.</span></div>';
+  out+='</div></div></div>';
+  return {html:out,cells,u};
+}
+function chartHTML(cells,view,u,cx,title){
+  const items=cells.filter(([r])=>r.id!=='tot'&&!r.memo).map(([r,c,p])=>({l:r.label,c:metric(c,view),p:p?metric(p,view):null}));
+  const mx=Math.max(1e-9,...items.flatMap(i=>[i.c||0,i.p||0]));
+  return '<div class="box"><div class="box-h"><h3>'+title+'</h3></div><div class="chart"><div class="legend"><span><i class="b1"></i>Cutoff '+dshort(cx.cutISO)+'</span><span><i class="b2"></i>Pembanding '+dshort(cx.cmpISO)+'</span></div>'+
+   items.map(i=>'<div class="ch-row" title="'+esc(i.l)+': '+esc(plain(fmtM(i.c,view,u)))+' vs '+(i.p==null?'–':esc(plain(fmtM(i.p,view,u))))+'"><span class="ch-l">'+esc(disp(i.l))+'</span><div class="ch-b"><i class="b1" style="width:'+Math.max(0,(i.c||0)/mx*100)+'%"></i>'+(i.p==null?'':'<i class="b2" style="width:'+Math.max(0,i.p/mx*100)+'%"></i>')+'</div><span class="ch-v">'+fmtM(i.c,view,u)+'</span></div>').join('')+'</div></div>';
+}
+const CAP={
+ runoff:'Out of Asset = saldo awal bulan akun dengan OD Movement Tarik, Lunas, Lunas Pokok atau WO In. Pembayaran Angsuran = saldo awal bulan − saldo harian untuk OD Movement Bukan SA, BTC, Out 30+, Out NPF, Rollback, Stay, Calon Flow dan Flow. Rasio = nilai ÷ saldo awal bulan (bucket harian di 9 bucket, tanpa OD Movement New), sesuai rumus Excel. NOA Pembayaran Angsuran di Excel selalu 0. Total Run Off = Out of Asset + Pembayaran Angsuran (tambahan, tidak ada di Excel).',
+ ckpn:'CKPN per bucket harian sampai Biaya CKPN. Today = Cadangan Today hari itu − (Cadangan Today tanggal pembanding bulan lalu − yang WO In di akhir bulan lalu). Asumsi Flow = Cadangan AF (bucket Ovd AF harian) − Cadangan Today akhir bulan lalu yang bukan WO In. Hanya Amount. Cadangan dihitung dari kamus_tarif (bucket × Purpose of Funding × periode akhir bulan) × saldo pokok harian. Kolom pembanding Today tampil “–” bila tanggalnya jatuh di Okt, karena data Okt di loc_rekap belum punya Purpose of Funding.',
+ delq:'Delinquensi = saldo pokok harian bucket di atas batas (0+, 30+, 60+, 90+). Rasio = nilai ÷ Asset. Target dari sheet Target (KPI 5): bila angkanya di atas 1 dianggap Amount, bila di bawah 1 dianggap rasio × Asset. Gap = nilai − target. Jenis Delq After WO mengurangi WO In dari Asset dan semua baris.',
+ collect:'Collectability = saldo pokok harian per bucket. Rasio = bucket ÷ Asset. Panah hijau untuk Current naik, merah untuk bucket lain yang naik. Baris ini tidak terpengaruh Jenis Delq (sesuai Excel).',
+ od:'Basis saldo pokok awal bulan, dipecah menurut OD Movement. Rasio = baris ÷ total bucket. Flow Ever hanya untuk Current dan tidak masuk jumlah 100%. Buka baris untuk Produk › Area › Cabang › Staff.',
+ mesin:'Bahan AF Awal Bulan = saldo awal bulan yang Ovd AF-nya di atas batas; Saldo AF Harian = saldo harian dengan batas yang sama; Penyelesaian AF = Bahan − Saldo (tanda dibalik dari file lama). Target Bahan dan Saldo = target Amount Delinquensi, Gap = target − nilai. Target Penyelesaian = hari berjalan ÷ hari kerja bulan itu (Senin–Sabtu) × (Target − Bahan) × −1, Gap = nilai − target. Rasio Bahan ÷ Asset, lainnya ÷ Bahan. NOA dan target rasio tidak ada di Excel.',
+ mharian:'Penyelesaian harian = saldo awal bulan akun yang Ovd AF awal bulannya sudah di atas batas, lalu pada hari ini Ovd AF harian-nya kembali ke bucket “selesai” (Current atau “-” ditambah bucket di bawah batas), dikelompokkan menurut Tgl Selesai. Baris “Penyelesaian … AF” di atas sama dengan baris Penyelesaian di tab Mesin Penyelesaian, jadi tidak harus sama dengan jumlah per tanggal. Hanya Amount.',
+ reg:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris (Assign, Visit, Interaksi, PTP) untuk melihat OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff.',
+ kuad:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris kuadran untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Akun yang Flagging Kuadran-nya kosong tidak masuk baris kuadran mana pun di Excel; saya tampilkan sebagai baris miring “Sel kosong di data” supaya jumlahnya bisa direkonsiliasi.',
+ cat:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka kategori bayar untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Sel kosong di data ditampilkan sebagai baris miring.',
+ pred:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka rentang prediksi untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Sel kosong di data ditampilkan sebagai baris miring.'
+};
+function bucketSelect(id,val){return '<div class="fld"><label class="lbl" for="'+id+'">Bucket (Awal Bulan)</label><select id="'+id+'" data-act="'+id+'">'+BUCKETS.map(b=>'<option'+(b===val?' selected':'')+'>'+b+'</option>').join('')+'</select></div>';}
+
+function panelHTML(cx){
+  const tab=S.tab,name=TABS.find(t=>t[0]===tab)[1];
+  let out='<div class="panelhead"><div><h2>'+name+'</h2><p class="caption">'+CAP[tab]+'</p></div></div>';
+  if(tab==='delq'||tab==='collect'){
+    const spec=ENG.getSpec(tab);const t=tableHTML(spec,tab,'',cx,name+' menurut bucket');
+    out+='<div class="grid2 one">'+t.html+'</div>';
+  }else if(tab==='runoff'){
+    const t=tableHTML(ENG.getSpec('runoff'),tab,'',cx,'Run Off');
+    out+='<div class="grid2 one">'+t.html+'</div>';
+  }else if(tab==='ckpn'){
+    const spec=ENG.getSpec('ckpn',{block:S.ckBlock});
+    const t=tableHTML(spec,tab,S.ckBlock,cx,'CKPN '+(S.ckBlock==='today'?'Today':'Asumsi Flow')+' per bucket',segHTML('ckBlock',S.ckBlock,[['today','Today'],['flow','Asumsi Flow']]));
+    out+='<div class="grid2 one">'+t.html+'</div>';
+  }else if(tab==='od'){
+    const one=ENG.getSpec('od',{buckets:[S.odOne]}),multiSel=BUCKETS.filter(b=>S.odMulti.has(b));
+    const multi=ENG.getSpec('od',{buckets:multiSel.length?multiSel:['Current']});
+    const t1=tableHTML(one,'od','one',cx,'Satu bucket','<div class="fld"><label class="lbl" for="odOne">Pilih 1 bucket</label><select id="odOne" data-act="odOne">'+BUCKETS.map(b=>'<option'+(b===S.odOne?' selected':'')+'>'+b+'</option>').join('')+'</select></div>');
+    const t2=tableHTML(multi,'od','multi',cx,'Gabungan bucket',ddHTML('odMulti','Pilih beberapa bucket',BUCKETS,S.odMulti,false));
+    out+='<div class="grid2b">'+t1.html+t2.html+'</div>';
+  }else if(tab==='mesin'){
+    const t=tableHTML(ENG.getSpec('mesin'),tab,'',cx,'Mesin Penyelesaian menurut batas delinquensi');
+    out+='<div class="grid2 one">'+t.html+'</div>';
+  }else if(tab==='mharian'){
+    const AFS=['0+ AF','30+ AF','60+ AF','90+ AF'];
+    const spec=ENG.getSpec('mharian',{af:S.mhAF});
+    const t=tableHTML(spec,tab,'af'+S.mhAF,cx,'Penyelesaian per tanggal',
+      '<div class="fld"><label class="lbl" for="mhAF">Delinquensi AF</label><select id="mhAF" data-act="mhAF">'+AFS.map((l,i)=>'<option value="'+i+'"'+(i===S.mhAF?' selected':'')+'>'+l+'</option>').join('')+'</select></div>');
+    out+='<div class="grid2 one">'+t.html+'</div>';
+  }else{
+    const spec=ENG.getSpec(tab,{bucket:S.bucket[tab]});
+    const t=tableHTML(spec,tab,'',cx,name,bucketSelect('bucket',S.bucket[tab]));
+    out+='<div class="grid2 one">'+t.html+'</div>';
+  }
+  return out;
+}
+
+function render(){
+  const keep=document.querySelector('.dd-list');const sc=keep?keep.scrollTop:0;
+  const cx=ENG.context(S);const opts=ENG.options(S.filters);
+  const dates=ENG.data.dates;
+  $app.innerHTML='<header class="top"><div><h1>Dashboard Harian<span class="tag">Data Supabase</span></h1><div class="sub">Portofolio kredit, data '+dlabel(dates[ENG.data.cutOptions[1]])+' dan '+dlabel(dates[ENG.data.cutOptions[0]])+', pembanding bulan lalu</div></div>'+
+   '<div class="sub">'+NF0.format(ENG.data.tables.m.n)+' baris agregat dari Supabase (loc_rekap, loc_eom, kamus_tarif, kamus_target)</div></header>'+
+   filtersHTML(cx,opts)+
+   cardsHTML(cx)+
+   '<div class="tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" data-act="tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+'</button>').join('')+'</div>'+
+   panelHTML(cx)+
+   '<div class="foot"><div class="pol"><span class="delta good">▲ ▼ hijau</span> arah membaik <span class="delta bad">▲ ▼ merah</span> arah memburuk <span class="delta flat">abu-abu</span> netral</div>'+
+   '<div>Rumus mengikuti sheet Dashboard: hanya akun yang Status WO (Awal Bulan) = FALSE, Delinquensi, Collectability dan Asset memakai saldo harian; Run Off, OD Movement, Mesin Penyelesaian Harian dan empat tab terakhir memakai saldo awal bulan; CKPN memakai Cadangan Today dan Cadangan AF.</div></div>';
+  const nl=document.querySelector('.dd-list');if(nl)nl.scrollTop=sc;
+}
+
+/* ---------- event ---------- */
+function setFilter(id,fn){fn(S.filters[id]);S.filters=ENG.sanitize(S.filters);}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(!t){if(S.dd&&!e.target.closest('.dd')){S.dd=null;render();}return;}
+  const a=t.dataset.act;
+  if(a==='dd'){S.dd=S.dd===t.dataset.id?null:t.dataset.id;render();const s=document.querySelector('.dd-panel input[type=search]');if(s)s.focus();}
+  else if(a==='dd-all'||a==='dd-none'){const id=t.dataset.id;
+    if(id==='odMulti'){S.odMulti=a==='dd-all'?new Set(BUCKETS):new Set();}
+    else{const o=ENG.options(S.filters)[id];setFilter(id,s=>{s.clear();if(a==='dd-all')o.forEach(v=>s.add(v));});}
+    render();}
+  else if(a==='cmpMode'){S.cmpMode=t.dataset.v;render();}
+  else if(a==='delq'){S.delq=t.dataset.v;render();}
+  else if(a==='view'){S.view=t.dataset.v;render();}
+  else if(a==='ckBlock'){S.ckBlock=t.dataset.v;render();}
+  else if(a==='tab'){S.tab=t.dataset.v;S.dd=null;render();}
+  else if(a==='ftoggle'){S.fOpen=!S.fOpen;S.dd=null;render();}
+  else if(a==='reset'){Object.values(S.filters).forEach(s=>s.clear());S.dd=null;render();}
+  else if(a==='row'||a==='sec'||a==='all'){const k=t.dataset.k;const set=a==='row'?S.open:a==='sec'?S.sec:S.all;
+    set.has(k)?set.delete(k):set.add(k);
+    if(a==='row'&&set.has(k)){const spec=null;const dim0='hier';}
+    render();}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;const a=t.dataset&&t.dataset.act;if(!a)return;
+  if(a==='cut'){S.cut=+t.value;render();}
+  else if(a==='odOne'){S.odOne=t.value;render();}
+  else if(a==='mhAF'){S.mhAF=+t.value;render();}
+  else if(a==='bucket'){S.bucket[S.tab]=t.value;render();}
+  else if(a==='dd-opt'){const id=t.dataset.id;
+    if(id==='odMulti'){t.checked?S.odMulti.add(t.value):S.odMulti.delete(t.value);}
+    else setFilter(id,s=>{t.checked?s.add(t.value):s.delete(t.value);});
+    render();}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;if(t.dataset&&t.dataset.act==='dd-search'){const q=t.value.trim().toLowerCase();
+    t.closest('.dd-panel').querySelectorAll('.dd-list label').forEach(l=>{l.style.display=l.dataset.v.includes(q)?'':'none';});}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.dd){S.dd=null;render();}});
+
+window.parent.ambilData('harian').then(t=>JSON.parse(t)).then(d=>{ENG=E.createEngine(d);render();}).catch(err=>{$app.innerHTML='<p style="padding:48px 0">Data tidak bisa dimuat: '+esc(err.message)+'</p>';});
+})();
+</script>
+</body>
+</html>
