@@ -1,0 +1,263 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.cp { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.cp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--cds-gap-md); }
+.cp-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.cp-lead { margin: var(--cds-gap-xs) 0 0; max-width: 78ch; font-size: var(--cds-font-size-body); }
+.cp-fresh { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-chip { border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 10px; background: var(--color-panel); white-space: nowrap; }
+.cp-filters { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end;
+background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); }
+.cp-field { display: flex; flex-direction: column; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 0; }
+.cp-field .dash-select { min-width: 140px; max-width: 220px; }
+.cp-seg { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; flex-wrap: wrap; }
+.cp-seg button, .cp-btn { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: transparent; border: 0; padding: 6px 10px; cursor: pointer; }
+.cp-seg button + button { border-left: 1px solid var(--color-border-line); }
+.cp-seg button[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+.cp-btn { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.cp button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+.cp-tiles { container-type: inline-size; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--cds-gap-md); min-height: 120px; }
+.cp-tiles > .cp-card { grid-column: span 3; }
+.cp-tiles > .cp-card.cp-tile-top { grid-column: span 4; }
+.cp-tiles .cp-spark { max-width: 100%; }
+@container (max-width: 760px) { .cp-tiles > .cp-card { grid-column: span 6; } }
+@container (max-width: 560px) { .cp-tiles > .cp-card.cp-tile-top { grid-column: span 12; } }
+.cp-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.cp-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-tile-value { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: 4px 0; }
+.cp-tile-unit { display: inline-block; margin-left: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
+.cp-tile-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-good { color: var(--color-ok); } .cp-bad { color: var(--color-bad); }
+.cp-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--cds-gap-md); }
+.cp-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.cp-card-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); justify-content: space-between; align-items: center; margin-bottom: var(--cds-gap-sm); }
+.cp-card-head .cp-h2 { margin: 0; }
+.cp-plot { position: relative; min-height: 250px; overflow: hidden; }
+.cp-plot svg { display: block; max-width: 100%; }
+.cp-plot svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.cp-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); margin-bottom: 4px; }
+.cp-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.cp-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover);
+border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 4; }
+.cp-rank { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.cp-bar { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 70px; align-items: center; gap: 8px; width: 100%; font: inherit; font-size: var(--cds-font-size-caption);
+color: var(--color-fg); background: transparent; border: 0; padding: 4px 2px; text-align: left; cursor: pointer; }
+.cp-bar:hover { background: var(--color-bg); }
+.cp-bar span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-bar i { display: block; height: 10px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.cp-bar b { font-weight: var(--cds-font-weight-medium); text-align: right; font-variant-numeric: tabular-nums; }
+.cp-bar[aria-current="true"] { font-weight: var(--cds-font-weight-medium); background: var(--color-bg); }
+.cp-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--color-border-line); }
+.cp-tabs button { font: inherit; background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--color-fg-muted); padding: 8px 12px; cursor: pointer; }
+.cp-tabs button[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.cp-tools { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); max-width: 100ch; }
+.cp-wrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); min-height: 160px; }
+.cp-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.cp-table th, .cp-table td { padding: 5px 7px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+.cp-table thead th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); }
+.cp-table thead th, .cp-table thead th:first-child { text-align: center; }
+.cp-table th:first-child, .cp-table td:first-child { position: sticky; left: 0; z-index: 2; text-align: left; background: var(--color-panel); min-width: 190px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--color-border-line); }
+.cp-table .cp-now { font-weight: var(--cds-font-weight-medium); border-left: 1px solid var(--color-border-line); border-right: 1px solid var(--color-border-line); }
+.cp-table .cp-base { color: var(--color-fg-muted); }
+.cp-table .cp-vs { background: color-mix(in srgb, var(--color-fg) 7%, var(--color-panel)); }
+.cp-table tr.cp-main td:first-child { font-weight: var(--cds-font-weight-medium); }
+.cp-table tr.cp-group td { background: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
+.cp-table tr.cp-sub td { position: static; max-width: none; overflow: visible; border-right: 0; text-align: left; color: var(--color-fg-muted); background: var(--color-bg); font-style: italic; padding-left: 28px; }
+.cp-table tr.cp-sub td span { position: sticky; left: 28px; display: inline-block; }
+.cp-table tr.cp-pick td:first-child { box-shadow: inset 3px 0 0 var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.cp-table td.cp-best { background: color-mix(in srgb, var(--color-ok) 18%, var(--color-panel)); }
+.cp-table td.cp-worst { background: color-mix(in srgb, var(--color-bad) 18%, var(--color-panel)); }
+.cp-table td.cp-peak { font-weight: var(--cds-font-weight-medium); box-shadow: inset 0 -2px 0 #4f8ff7; }
+.cp-table td.cp-peak::before { content: "◆"; color: #4f8ff7; font-size: 0.7em; margin-right: 4px; vertical-align: 1px; }
+.cp-peaknote { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 6px 0; }
+.cp-peaknote b { color: #4f8ff7; }
+.cp-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cp-pick .cp-btn { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.cp-toggle { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; text-align: left; }
+.cp-caret { display: inline-block; width: 10px; }
+.cp-spark { display: block; }
+details.cp-defs summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+details.cp-defs li { margin-bottom: 4px; }
+.cp-summary, .cp-when-min { display: none; }
+.cp-filters.is-min { flex-wrap: nowrap; align-items: center; padding: 4px 8px; gap: var(--cds-gap-sm); }
+.cp-filters.is-min > :not(.cp-summary):not(#f-toggle) { display: none; }
+.cp-filters.is-min .cp-summary { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cds-font-size-caption); }
+.cp-filters.is-min #f-toggle { flex: none; white-space: nowrap; }
+.cp-filters.is-min .cp-when-open { display: none; }
+.cp-filters.is-min .cp-when-min { display: inline; }
+@media (max-height: 520px) {
+.cp-filters { gap: var(--cds-gap-xs) var(--cds-gap-sm); padding: 6px 8px; max-height: 70vh; overflow-y: auto; }
+.cp-field .dash-select { min-width: 110px; }
+}
+@media (max-width: 640px) {
+.cp-filters { position: static; }
+.cp-filters.is-min { position: sticky; }
+.cp-table th:first-child, .cp-table td:first-child { min-width: 130px; max-width: 150px; }
+}
+@media print {
+.cp-filters { position: static; } .cp-tabs, .cp-tools, #f-reset, #f-toggle { display: none; } .cp-rank { max-height: none; overflow: visible; }
+.cp [data-panel] { break-before: page; } .cp-wrap { overflow: visible; }
+.cp-table th, .cp-table td { padding: 3px 4px; }
+}
+</style>
+<div class="cp">
+<header class="cp-head">
+<div>
+<h1 class="cp-title">Evaluasi Performance Collection</h1>
+<p class="cp-lead dash-skeleton" data-draw="headline" data-source="posisi penyelesaian">—</p>
+</div>
+<div class="cp-fresh" data-draw="fresh" data-source="posisi coc kpi"></div>
+</header>
+<div class="cp-filters" id="filters">
+<label class="cp-field">Area<select class="dash-select" data-draw="f-area" data-source="posisi" aria-label="Pilih area"></select></label>
+<label class="cp-field">Cabang<select class="dash-select" data-draw="f-cab" data-source="posisi" aria-label="Pilih cabang"></select></label>
+<label class="cp-field">Produk<select class="dash-select" id="f-prod" aria-label="Pilih produk">
+<option value="ALL PROD">Semua produk</option><option value="R2">R2</option><option value="R4">R4</option><option value="HET">HET</option>
+</select></label>
+<label class="cp-field">Kategori AngKe<select class="dash-select" id="f-angke" aria-label="Pilih kategori AngKe">
+<option value="ALL">Semua</option><option value="1-6">1-6</option><option value="&gt;=7">&gt;=7</option>
+</select></label>
+<label class="cp-field">Cut off<select class="dash-select" data-draw="f-month" data-source="posisi" aria-label="Pilih periode cut off"></select></label>
+<label class="cp-field">Bandingkan dengan<select class="dash-select" data-draw="f-vs" data-source="posisi" aria-label="Pilih bulan pembanding untuk delta"></select></label>
+<div class="cp-field">Tampilkan
+<div class="cp-seg" role="group" aria-label="Satuan angka">
+<button type="button" data-key="mode" data-val="pct" aria-pressed="true">Persentase</button>
+<button type="button" data-key="mode" data-val="amt" aria-pressed="false">Rp juta</button>
+<button type="button" data-key="mode" data-val="ctr" aria-pressed="false">Unit</button>
+</div>
+</div>
+<div class="cp-field">Rentang
+<div class="cp-seg" role="group" aria-label="Jumlah bulan">
+<button type="button" data-key="span" data-val="3" aria-pressed="false">3 bln</button>
+<button type="button" data-key="span" data-val="6" aria-pressed="false">6 bln</button>
+<button type="button" data-key="span" data-val="13" aria-pressed="true">13 bln</button>
+</div>
+</div>
+<button type="button" class="cp-btn" id="f-reset">Reset filter</button>
+<span class="cp-summary" data-draw="f-summary" data-source="posisi">—</span>
+<button type="button" class="cp-btn" id="f-toggle" aria-expanded="true"><span class="cp-when-open">▲ Kecilkan filter</span><span class="cp-when-min">▼ Filter</span></button>
+</div>
+<section class="cp-tiles dash-skeleton" id="tiles" data-draw="tiles" data-source="posisi penyelesaian coc"></section>
+<div class="cp-charts">
+<section class="cp-card" id="trend">
+<div class="cp-card-head"><h2 class="cp-h2">Tren delinquency BWO</h2></div>
+<div class="cp-plot dash-skeleton" data-draw="trend" data-source="posisi penyelesaian"></div>
+</section>
+<section class="cp-card" id="rank">
+<div class="cp-card-head">
+<h2 class="cp-h2">Peringkat area / cabang</h2>
+<select class="dash-select" id="rank-metric" aria-label="Indikator peringkat">
+<option value="coc:ncl">COC / NCL</option>
+<option value="coc:ckpn">CKPN</option>
+<option value="delqB:0">0+ BWO</option>
+<option value="delqB:30">30+ BWO</option>
+<option value="delqB:60">60+ BWO</option>
+<option value="delqB:90">90+ BWO</option>
+</select>
+</div>
+<p class="cp-note" data-draw="rank-note">—</p>
+<div class="cp-rank dash-skeleton" data-draw="rank" data-source="posisi penyelesaian coc"></div>
+</section>
+</div>
+<nav class="cp-tabs" role="tablist" aria-label="Bagian laporan">
+<button type="button" role="tab" data-tab="financial" aria-selected="true">Financial</button>
+<button type="button" role="tab" data-tab="delinquency" aria-selected="false">Delinquency</button>
+<button type="button" role="tab" data-tab="collectability" aria-selected="false">Collectability</button>
+<button type="button" role="tab" data-tab="movement" aria-selected="false">OD Movement</button>
+<button type="button" role="tab" data-tab="lurik" aria-selected="false">Lurik</button>
+<button type="button" role="tab" data-tab="regularity" aria-selected="false">Regularity</button>
+<button type="button" role="tab" data-tab="penyelesaian" aria-selected="false">Mesin penyelesaian</button>
+<button type="button" role="tab" data-tab="kpi" aria-selected="false">KPI</button>
+<button type="button" role="tab" data-tab="wor" aria-selected="false">WO Recovery</button>
+</nav>
+<div class="cp-tools">
+<span>Klik nama indikator untuk melihat rincian per produk dan area / cabang.</span>
+<span>Urutan rincian
+<span class="cp-seg" role="group" aria-label="Urutan rincian">
+<button type="button" data-key="sort" data-val="name" aria-pressed="true">Nama A–Z</button>
+<button type="button" data-key="sort" data-val="attention" aria-pressed="false">Perlu perhatian dulu</button>
+</span>
+</span>
+<button type="button" class="cp-btn" id="collapse-all">Tutup semua rincian</button>
+</div>
+<p class="cp-peaknote"><b>◆</b> Puncak: nilai tertinggi pada tiap baris dalam rentang bulan. Ini penanda netral, bukan tanda baik atau buruk.</p>
+<section id="tab-financial" data-panel="financial">
+<h2 class="cp-h2">Financial</h2>
+<p class="cp-note">COC/NCL, CKPN, Proff Coll, LOR, dan KDK dalam persen terhadap Asset AWO. Asset AWO dan BWO adalah nilai dasar.</p>
+<p class="cp-note" data-draw="miss-coc" data-source="coc">—</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-financial" data-source="posisi penyelesaian coc"></div>
+</section>
+<section id="tab-delinquency" data-panel="delinquency" hidden>
+<h2 class="cp-h2">Delinquency</h2>
+<p class="cp-note">AWO dibagi Asset AWO; BWO (termasuk WO In bulan berjalan) dibagi Asset BWO.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-delinquency" data-source="posisi penyelesaian"></div>
+</section>
+<section id="tab-collectability" data-panel="collectability" hidden>
+<h2 class="cp-h2">Collectability</h2>
+<p class="cp-note">Setiap bucket dan WO In dibagi Asset BWO.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-collectability" data-source="posisi penyelesaian"></div>
+</section>
+<section id="tab-movement" data-panel="movement" hidden>
+<h2 class="cp-h2">Bucket movement (OD movement)</h2>
+<p class="cp-note">Pergerakan selama bulan berjalan dari posisi bucket awal bulan, dibagi saldo awal bucket tersebut. Baris Gabungan menjumlahkan komponen yang Anda pilih di bawah (awalnya BTC + Lurik = Success). Flow termasuk WO In.</p>
+<div class="cp-pick" id="mov-pick"></div>
+<div class="cp-wrap dash-skeleton" data-draw="t-movement" data-source="mutasi"></div>
+</section>
+<section id="tab-lurik" data-panel="lurik" hidden>
+<h2 class="cp-h2">Lurik (lunas dan tarik)</h2>
+<p class="cp-note">Internal = collector type mengandung “Coll”; Eksternal = mengandung “Prof”.
+<span class="cp-seg" role="group" aria-label="Basis persentase lurik">
+<button type="button" data-key="baseLurik" data-val="one" aria-pressed="true">% dari total tarikan</button>
+<button type="button" data-key="baseLurik" data-val="br" aria-pressed="false">% kontribusi unit</button>
+</span>
+Kelompok paling bawah menjumlahkan bucket awal bulan yang Anda pilih.</p>
+<div class="cp-pick" id="lur-pick"></div>
+<div class="cp-wrap dash-skeleton" data-draw="t-lurik" data-source="mutasi"></div>
+</section>
+<section id="tab-regularity" data-panel="regularity" hidden>
+<h2 class="cp-h2">Regularity</h2>
+<p class="cp-note">Current: Bahan Kerja (Bucket Max Ovd ≥ 2) dibagi saldo awal; Assign sampai Sukses dibagi Bahan Kerja. Bucket lain dibagi saldo awal bucket.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-regularity" data-source="mutasi"></div>
+</section>
+<section id="tab-penyelesaian" data-panel="penyelesaian" hidden>
+<h2 class="cp-h2">Mesin penyelesaian (Delq AF)</h2>
+<p class="cp-note">Penyelesaian = Saldo Awal AF dikurangi Delinquency BWO. Growth dibanding bulan sebelumnya. Pembagi % penyelesaian 30+, 60+, 90+:
+<span class="cp-seg" role="group" aria-label="Basis persentase penyelesaian">
+<button type="button" data-key="baseRes" data-val="one" aria-pressed="true">Saldo awal bucket</button>
+<button type="button" data-key="baseRes" data-val="br" aria-pressed="false">Saldo awal AF</button>
+</span>
+</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-penyelesaian" data-source="posisi penyelesaian mutasi"></div>
+</section>
+<section id="tab-kpi" data-panel="kpi" hidden>
+<h2 class="cp-h2">KPI (jumlah PIC)</h2>
+<p class="cp-note">Angka berupa jumlah orang; tidak ada nama atau NIK. Pembagi % kategori per jabatan:
+<span class="cp-seg" role="group" aria-label="Basis persentase KPI">
+<button type="button" data-key="baseKpi" data-val="one" aria-pressed="true">Seluruh MPE</button>
+<button type="button" data-key="baseKpi" data-val="br" aria-pressed="false">MPE jabatan itu</button>
+</span>
+</p>
+<p class="cp-note" data-draw="miss-kpi" data-source="kpi">—</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-kpi" data-source="kpi"></div>
+</section>
+<section id="tab-wor" data-panel="wor" hidden>
+<h2 class="cp-h2">WO Recovery</h2>
+<p class="cp-note">WO Recovery = Recovery Amt pada bucket WO, dibagi saldo awal WO. Eksternal dan Internal dibagi total recovery: Internal = collector type mengandung “Col”, Eksternal = mengandung “Prof”. Unit recovery hanya menghitung kontrak lunas atau tarik.</p>
+<div class="cp-wrap dash-skeleton" data-draw="t-wor" data-source="posisi penyelesaian"></div>
+</section>
+<details class="cp-defs cp-card">
+<summary>Cara membaca dan definisi</summary>
+<ul>
+<li>AWO: bucket 1–9 pada akhir bulan. BWO: AWO ditambah WO In pada bulan tersebut.</li>
+<li>0+ = bucket 2–9, 30+ = bucket 3–9, 60+ = bucket 4–9, 90+ = bucket 5–9.</li>
+<li>Δ: selisih terhadap bulan di “Bandingkan dengan” (bawaan: bulan sebelumnya), berupa poin persentase (pp) untuk persentase, atau persen perubahan untuk nilai. Hijau berarti membaik, merah memburuk.</li>
+<li>Dalam mode persentase, baris nilai dasar (abu-abu) tetap menampilkan Rp juta atau jumlah orang; pada rincian per area / cabang menampilkan kontribusi terhadap total.</li>
+<li>Total nasional juga mencakup unit yang tidak dirinci per area, seperti AREA HET, CLOSING BRANCH, atau HO.</li>
+<li>Tanda “–” berarti data bulan itu belum tersedia atau pembaginya nol.</li>
+</ul>
+</details>
+</div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
