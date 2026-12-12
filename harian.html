@@ -962,8 +962,8 @@ function render(){
   const keep=document.querySelector('.dd-list');const sc=keep?keep.scrollTop:0;
   const cx=ENG.context(S);const opts=ENG.options(S.filters);
   const dates=ENG.data.dates;
-  $app.innerHTML='<header class="top"><div><h1>Dashboard Harian<span class="tag">Data Supabase</span></h1><div class="sub">Portofolio kredit, data '+dlabel(dates[ENG.data.cutOptions[1]])+' dan '+dlabel(dates[ENG.data.cutOptions[0]])+', pembanding bulan lalu</div></div>'+
-   '<div class="sub">'+NF0.format(ENG.data.tables.m.n)+' baris agregat dari Supabase (loc_rekap, loc_eom, kamus_tarif, kamus_target)</div></header>'+
+  $app.innerHTML='<header class="top"><div><h1>Dashboard Harian</h1><div class="sub">Portofolio kredit, data '+dlabel(dates[ENG.data.cutOptions[1]])+' dan '+dlabel(dates[ENG.data.cutOptions[0]])+', pembanding bulan lalu</div></div>'+
+   '</header>'+
    filtersHTML(cx,opts)+
    cardsHTML(cx)+
    '<div class="tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" data-act="tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+'</button>').join('')+'</div>'+
