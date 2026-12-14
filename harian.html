@@ -777,12 +777,12 @@ function filtersHTML(cx,opts){
     '<div class="fld"><span class="lbl">Jenis Delq</span>'+segHTML('delq',S.delq,[['before','Before WO'],['after','After WO']])+'</div>'+
     '<div class="fld" title="'+(S.view==='amount'?'Saldo pokok dalam rupiah':S.view==='ratio'?'Persen terhadap penyebut tiap baris':'Jumlah akun (NOA)')+'"><span class="lbl">Tampilkan sebagai</span>'+segHTML('view',S.view,[['amount','Amount'],['ratio','Ratio'],['noa','NOA']])+'</div>'+
     '<span class="chip" title="Rumus: vs Tgl = tanggal yang sama bulan lalu; vs H-EOM = jarak ke akhir bulan yang sama di bulan lalu">Pembanding: '+dlabel(cx.cmpISO)+'</span>'+
-    '<button type="button" class="btn-ghost btn-hide" data-act="ftoggle" aria-expanded="true">Sembunyikan filter</button>'+
    '</div>'+
    '<div class="frow">'+
     ddHTML('prod','Produk',opts.prod,S.filters.prod,false)+ddHTML('area','Area',opts.area,S.filters.area,false)+ddHTML('cab','Nama Cabang',opts.cab,S.filters.cab,true)+
     ddHTML('angAB','Angke (Awal Bulan)',opts.angAB,S.filters.angAB,false)+ddHTML('angH','Angke (Harian)',opts.angH,S.filters.angH,false)+ddHTML('pg','Prediksi Gagal Bayar',opts.pg,S.filters.pg,false)+
     '<button type="button" class="btn-ghost" data-act="reset">Reset filter</button>'+
+    '<button type="button" class="btn-ghost btn-hide" data-act="ftoggle" aria-expanded="true">Sembunyikan filter</button>'+
    '</div></div>'+
    (cx.cmpIdx<0?'<p class="note">Data pembanding '+dlabel(cx.cmpISO)+' belum ada di file ini, jadi kolom pembanding dan Diff dikosongkan.</p>':'');
 }
