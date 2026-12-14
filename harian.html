@@ -168,6 +168,9 @@ select{padding-right:6px}
 .fsum .chip{height:28px;font-size:12.5px}
 .filters.collapsed{flex-direction:row;align-items:center;justify-content:space-between;padding:8px 14px}
 .btn-hide{margin-left:auto;align-self:flex-end}
+.urut{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12.5px;color:var(--ink2)}
+.lab .t[data-act]{cursor:pointer}
+.lab .t[data-act]:hover{text-decoration:underline}
 :root{--p1:#2a78d6;--p2:#1baf7a;--p3:#eda100;--p4:#4a3aa7}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p1:#3987e5;--p2:#199e70;--p3:#c98500;--p4:#9085e9}}
 :root[data-theme="dark"]{--p1:#3987e5;--p2:#199e70;--p3:#c98500;--p4:#9085e9}
@@ -722,7 +725,7 @@ const S={cut:0,cmpMode:'tgl',delq:'before',view:'amount',tab:'delq',
   filters:{prod:new Set(),area:new Set(),cab:new Set(),angAB:new Set(),angH:new Set(),pg:new Set()},
   bucket:{reg:'Current',kuad:'Current',cat:'Current',pred:'Current'},
   odOne:'1-30',odMulti:new Set(['1-30','31-60']),ckBlock:'today',mhAF:0,
-  open:new Set(['delq||d:0+']),sec:new Set(['delq||d:0+|hier']),all:new Set(),dd:null,fOpen:true};
+  sort:'nama',open:new Set(['delq||d:0+']),sec:new Set(['delq||d:0+|hier']),all:new Set(),dd:null,fOpen:true};
 
 /* ---------- format ---------- */
 function unitFor(vals){const m=Math.max(0,...vals.filter(v=>v!=null&&isFinite(v)).map(Math.abs));return m>=1e9?{d:1e9,n:'miliar'}:m>=1e6?{d:1e6,n:'juta'}:{d:1,n:'rupiah'};}
@@ -886,6 +889,7 @@ function hierHTML(spec,tab,row,cx,view,baseKey,restrict,lvl,u,tc){
   const items=ENG.breakdown(spec,row.id,LV[lvl],S,cx,restrict);
   const listKey=baseKey+'>'+restrict.map(r=>r[1]).join('>');
   if(!u){u=unitFor(items.flatMap(it=>[it.c.a,it.p&&it.p.a]));}
+  urutkan(items,view,spec.pol(row.id));
   const all=S.all.has(listKey),shown=all?items:items.slice(0,12);
   let h='';
   shown.forEach(it=>{
@@ -893,13 +897,20 @@ function hierHTML(spec,tab,row,cx,view,baseKey,restrict,lvl,u,tc){
     const nk=listKey+'>'+it.key,open=lvl<last&&S.sec.has(nk);
     h+='<div class="tr hn'+(open?' exp2':'')+'"><div class="lab" style="padding-left:'+(lvl*18)+'px">'+
       (lvl<last?'<button type="button" class="tg" data-act="sec" data-k="'+esc(nk)+'" aria-expanded="'+open+'" aria-label="Buka '+esc(disp(it.label))+'">'+ICON+'</button>':'<span class="tg"></span>')+
-      '<span class="t" title="'+LVN[LV[lvl]]+': '+esc(disp(it.label))+'">'+esc(disp(it.label))+'</span></div>'+
+      '<span class="t"'+(lvl<last?' data-act="sec" data-k="'+esc(nk)+'"':'')+' title="'+LVN[LV[lvl]]+': '+esc(disp(it.label))+'">'+esc(disp(it.label))+'</span></div>'+
       '<div class="c">'+fmtM(c,view,u)+'</div><div class="c">'+(p==null?'–':fmtM(p,view,u))+'</div><div class="c">'+diffHTML(c,p,view,u,spec.pol(row.id))+'</div>'+(spec.target==='mesin'?'<div class="c">'+growthHTML(c,p,spec.pol(row.id))+'</div>':'')+tgtCells(it.tg,spec,row.id,tc)+'</div>';
     if(open)h+=hierHTML(spec,tab,row,cx,view,baseKey,restrict.concat([[LV[lvl],it.key]]),lvl+1,u,tc).h;
   });
   if(items.length>12)h+='<button type="button" class="more" data-act="all" data-k="'+esc(listKey)+'">'+(all?'Tampilkan 12 teratas':'Tampilkan semua '+items.length+' '+LVS[LV[lvl]])+'</button>';
   if(!items.length)h+='<div class="tr"><span class="na">Tidak ada data untuk filter ini.</span></div>';
   return {h:h,count:items.length,u:u};
+}
+function urutkan(items,view,pol){
+  const nama=(a,b)=>(a.label==='-')-(b.label==='-')||String(a.label).localeCompare(String(b.label),'id',{numeric:true});
+  // skor makin besar = makin perlu perhatian, mengikuti arah warna Diff; netral = perubahan terbesar
+  const skor=it=>{const c=metric(it.c,view),p=it.p?metric(it.p,view):null;if(c==null||p==null)return -Infinity;
+    const d=c-p;return pol==='upbad'?d:pol==='upgood'?-d:Math.abs(d);};
+  items.sort(S.sort==='perhatian'?(a,b)=>{const x=skor(a),y=skor(b);return x===y?nama(a,b):y-x;}:nama);
 }
 function breakdownHTML(spec,tab,panel,row,cx,view,rowKey,tc){
   const sk=rowKey+'|hier';
@@ -931,7 +942,7 @@ function tableHTML(spec,tab,panel,cx,title,extra){
     const key=tab+'|'+panel+'|'+row.id,isOpen=S.open.has(key);
     out+='<div class="tr '+(row.level?'l1':'par')+(row.memo?' memo':'')+(isOpen?' exp':'')+'"><div class="lab">'+
       (row.expand?'<button type="button" class="tg" data-act="row" data-k="'+esc(key)+'" aria-expanded="'+isOpen+'" aria-label="Breakdown '+esc(row.label)+'">'+ICON+'</button>':'')+
-      '<span class="t">'+esc(row.label)+'</span></div><div class="c">'+(noData?'<span class="na">–</span>':fmtM(cm,view,u))+'</div><div class="c">'+(pm==null?'<span class="na">–</span>':fmtM(pm,view,u))+'</div><div class="c">'+(noData?'':diffHTML(cm,pm,view,u,polOf(spec,row.id)))+'</div>'+(gr?'<div class="c">'+(noData?'':growthHTML(cm,pm,polOf(spec,row.id)))+'</div>':'')+tgtCells(res.tg[row.id],spec,row.id,tc)+'</div>';
+      '<span class="t"'+(row.expand&&!noData?' data-act="row" data-k="'+esc(key)+'"':'')+'>'+esc(row.label)+'</span></div><div class="c">'+(noData?'<span class="na">–</span>':fmtM(cm,view,u))+'</div><div class="c">'+(pm==null?'<span class="na">–</span>':fmtM(pm,view,u))+'</div><div class="c">'+(noData?'':diffHTML(cm,pm,view,u,polOf(spec,row.id)))+'</div>'+(gr?'<div class="c">'+(noData?'':growthHTML(cm,pm,polOf(spec,row.id)))+'</div>':'')+tgtCells(res.tg[row.id],spec,row.id,tc)+'</div>';
     if(isOpen&&!noData)out+=breakdownHTML(spec,tab,panel,row,cx,view,key,tc);
   });
   if(hidden)out+='<div class="tr"><span class="sub2">'+hidden+' baris bernilai 0 di kedua tanggal disembunyikan.</span></div>';
@@ -1004,6 +1015,7 @@ function render(){
    filtersHTML(cx,opts)+
    cardsHTML(cx)+
    '<div class="tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" data-act="tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+l+'</button>').join('')+'</div>'+
+   '<div class="urut"><span>Klik nama indikator untuk melihat rincian.</span><span>Urutan rincian</span>'+segHTML('urut',S.sort,[['nama','Nama A–Z'],['perhatian','Perlu perhatian dulu']])+'<button type="button" class="btn-ghost" data-act="tutup">Tutup semua rincian</button></div>'+
    panelHTML(cx)+
    '<div class="foot"><div class="pol"><span class="delta good">▲ ▼ hijau</span> arah membaik <span class="delta bad">▲ ▼ merah</span> arah memburuk <span class="delta flat">abu-abu</span> netral</div>'+
    '<div>Rumus mengikuti sheet Dashboard: hanya akun yang Status WO (Awal Bulan) = FALSE, Delinquensi, Collectability dan Asset memakai saldo harian; Run Off, OD Movement, Mesin Penyelesaian Harian dan empat tab terakhir memakai saldo awal bulan; CKPN memakai Cadangan Today dan Cadangan AF.</div></div>';
@@ -1024,6 +1036,8 @@ document.addEventListener('click',e=>{
   else if(a==='cmpMode'){S.cmpMode=t.dataset.v;render();}
   else if(a==='delq'){S.delq=t.dataset.v;render();}
   else if(a==='view'){S.view=t.dataset.v;render();}
+  else if(a==='urut'){S.sort=t.dataset.v;render();}
+  else if(a==='tutup'){S.open.clear();S.sec.clear();S.all.clear();render();}
   else if(a==='ckBlock'){S.ckBlock=t.dataset.v;render();}
   else if(a==='tab'){S.tab=t.dataset.v;S.dd=null;render();}
   else if(a==='ftoggle'){S.fOpen=!S.fOpen;S.dd=null;render();}
