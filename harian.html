@@ -135,8 +135,6 @@ select{padding-right:6px}
 .tr .lab{display:flex;align-items:center;gap:6px;min-width:0}
 .tr .lab>span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tr.l1 .lab{padding-left:22px}
-.tr.l1.grp{font-weight:600}
-.tr.l1.sub .lab{padding-left:44px}
 .tr.head{background:var(--line2);font-weight:600;font-size:12.5px;color:var(--ink2);min-height:32px}
 .tr.par{font-weight:600}
 .tr.memo .t{font-style:italic;color:var(--ink2)}
@@ -554,16 +552,9 @@ select{padding-right:6px}
         defs = list.map((l) => { const c = cd(dim, l); return [l, l === '-' ? '- (kosong)' : l, (i) => C[dim][i] === c, false]; });
         const cb = cd(dim, BLANK);
         if (cb >= 0) defs.push([BLANK, 'Sel kosong di data', (i) => C[dim][i] === cb, true]);
-        if (kind === 'pred') {
-          const rinci = defs.splice(0, 10);   // 0% - <10% ... 90% - 100%
-          const grup = (id, label, isi) => { const t = isi.map((d) => d[2]); return [id, label, (i) => t.some((f) => f(i)), false, 'grp']; };
-          const sub = (x) => x.map((d) => [d[0], d[1], d[2], d[3], 'sub']);
-          const lt = rinci.slice(0, 5), ge = rinci.slice(5);
-          defs = [grup('lt50', '<50%', lt), ...sub(lt), grup('ge50', '≥50%', ge), ...sub(ge), ...defs];
-        }
       }
       const rows = [{ id: 'tot', label: 'Total ' + bucket, level: 0, expand: true }];
-      defs.forEach(([id, label, , memo, kelas]) => rows.push({ id: 'r:' + id, label, level: 1, expand: true, memo, kelas }));
+      defs.forEach(([id, label, , memo]) => rows.push({ id: 'r:' + id, label, level: 1, expand: true, memo }));
       const base = (i) => C.bAB[i] === bc && C.od[i] !== ODNEW;
       function calc(rowsIdx) {
         const vals = { tot: { a: 0, n: 0 } };
@@ -949,7 +940,7 @@ function tableHTML(spec,tab,panel,cx,title,extra){
     const c=cellOf(res.c,row.id),p=cellOf(res.p,row.id);
     const cm=noData?null:metric(c,view),pm=noData||!p?null:metric(p,view);
     const key=tab+'|'+panel+'|'+row.id,isOpen=S.open.has(key);
-    out+='<div class="tr '+(row.level?'l1':'par')+(row.kelas?' '+row.kelas:'')+(row.memo?' memo':'')+(isOpen?' exp':'')+'"><div class="lab">'+
+    out+='<div class="tr '+(row.level?'l1':'par')+(row.memo?' memo':'')+(isOpen?' exp':'')+'"><div class="lab">'+
       (row.expand?'<button type="button" class="tg" data-act="row" data-k="'+esc(key)+'" aria-expanded="'+isOpen+'" aria-label="Breakdown '+esc(row.label)+'">'+ICON+'</button>':'')+
       '<span class="t"'+(row.expand&&!noData?' data-act="row" data-k="'+esc(key)+'"':'')+'>'+esc(row.label)+'</span></div><div class="c">'+(noData?'<span class="na">–</span>':fmtM(cm,view,u))+'</div><div class="c">'+(pm==null?'<span class="na">–</span>':fmtM(pm,view,u))+'</div><div class="c">'+(noData?'':diffHTML(cm,pm,view,u,polOf(spec,row.id)))+'</div>'+(gr?'<div class="c">'+(noData?'':growthHTML(cm,pm,polOf(spec,row.id)))+'</div>':'')+tgtCells(res.tg[row.id],spec,row.id,tc)+'</div>';
     if(isOpen&&!noData)out+=breakdownHTML(spec,tab,panel,row,cx,view,key,tc);
@@ -975,7 +966,7 @@ const CAP={
  reg:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris (Assign, Visit, Interaksi, PTP) untuk melihat OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff.',
  kuad:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris kuadran untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Akun yang Flagging Kuadran-nya kosong tidak masuk baris kuadran mana pun di Excel; saya tampilkan sebagai baris miring “Sel kosong di data” supaya jumlahnya bisa direkonsiliasi.',
  cat:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka kategori bayar untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Sel kosong di data ditampilkan sebagai baris miring.',
- pred:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka grup <50% atau ≥50% (atau rentang di bawahnya) untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Sel kosong di data ditampilkan sebagai baris miring.'
+ pred:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka rentang prediksi untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Sel kosong di data ditampilkan sebagai baris miring.'
 };
 function bucketSelect(id,val){return '<div class="fld"><label class="lbl" for="'+id+'">Bucket (Awal Bulan)</label><select id="'+id+'" data-act="'+id+'">'+BUCKETS.map(b=>'<option'+(b===val?' selected':'')+'>'+b+'</option>').join('')+'</select></div>';}
 
