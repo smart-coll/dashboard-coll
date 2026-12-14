@@ -168,6 +168,14 @@ select{padding-right:6px}
 .fsum .chip{height:28px;font-size:12.5px}
 .filters.collapsed{flex-direction:row;align-items:center;justify-content:space-between;padding:8px 14px}
 .btn-hide{margin-left:auto;align-self:flex-end}
+:root{--p1:#2a78d6;--p2:#1baf7a;--p3:#eda100;--p4:#4a3aa7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p1:#3987e5;--p2:#199e70;--p3:#c98500;--p4:#9085e9}}
+:root[data-theme="dark"]{--p1:#3987e5;--p2:#199e70;--p3:#c98500;--p4:#9085e9}
+.pbar{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden;background:var(--line2)}
+.pbar i{display:block;min-width:2px}
+.pleg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;font-size:12.5px}
+.pleg i{width:10px;height:10px;border-radius:2px}
+.pleg .v{text-align:right;font-weight:600}
 /* grafik */
 .chart{padding:12px 14px 14px;display:flex;flex-direction:column;gap:9px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2)}
@@ -787,6 +795,21 @@ function filtersHTML(cx,opts){
    (cx.cmpIdx<0?'<p class="note">Data pembanding '+dlabel(cx.cmpISO)+' belum ada di file ini, jadi kolom pembanding dan Diff dikosongkan.</p>':'');
 }
 
+function prodBarHTML(cx,av,view){
+  const sel=S.filters.prod;
+  const rows=ENG.options(S.filters).prod.filter(p=>!sel.size||sel.has(p)).map(p=>{
+    const st=Object.assign({},S,{filters:Object.assign({},S.filters,{prod:new Set([p])})});
+    const r=ENG.evalSpec(ENG.getSpec('collect'),st,cx);
+    return {p:p,v:r.c?r.c.vals.asset[av==='noa'?'n':'a']:0,w:'var(--p'+(ENG.data.dict.prod.indexOf(p)%4+1)+')'};
+  }).filter(x=>x.v>0);
+  const tot=rows.reduce((s,x)=>s+x.v,0);if(!tot)return '';
+  const teks=x=>view==='ratio'?fPct(x.v/tot):view==='noa'?fNoa(x.v):fAmt(x.v);
+  const polos=x=>disp(x.p)+': '+teks(x).replace(/<[^>]*>/g,'');
+  return '<div class="pbar" role="img" aria-label="Proporsi Asset per produk. '+esc(rows.map(polos).join(', '))+'">'+
+    rows.map(x=>'<i style="flex:'+(x.v/tot)+' 1 0;background:'+x.w+'" title="'+esc(polos(x))+'"></i>').join('')+'</div>'+
+    '<div class="pleg">'+rows.map(x=>'<i style="background:'+x.w+'"></i><span>'+esc(disp(x.p))+'</span><span class="v">'+teks(x)+'</span>').join('')+'</div>';
+}
+
 function cardsHTML(cx){
   const r=ENG.evalSpec(ENG.getSpec('collect'),S,cx);const v=S.view;
   const cell=(res,id)=>res?{a:res.vals[id].a,n:res.vals[id].n,r:res.ratio[id]}:null;
@@ -799,6 +822,7 @@ function cardsHTML(cx){
   const av=v==='noa'?'noa':'amount';
   const asset='<div class="card"><h3><span>Asset</span><span class="sub2">'+dateC+'</span></h3><div class="big">'+(av==='noa'?fNoa(aC.n):fAmt(aC.a,uA))+'<small>'+(av==='noa'?'NOA':'')+'</small></div>'+
     cmpRow(av==='noa'?aC.n:aC.a,aP?(av==='noa'?aP.n:aP.a):null,'upgood',av,uA)+
+    prodBarHTML(cx,av,v)+
     '<div class="sub2">'+(v==='ratio'?'Asset menjadi pembagi semua rasio. ':'')+(S.delq==='after'?'Sudah dikurangi WO In ':'Sebelum WO ')+'('+(av==='noa'?fNoa(r.c.vals.woin.n)+' NOA':'Rp '+fAmt(r.c.vals.woin.a))+').</div></div>';
   // New
   const nC=cell(r.c,'new'),nP=cell(r.p,'new');
