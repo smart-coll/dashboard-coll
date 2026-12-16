@@ -170,6 +170,14 @@ select{padding-right:6px}
 .fsum .chip{height:28px;font-size:12.5px}
 .filters.collapsed{flex-direction:row;align-items:center;justify-content:space-between;padding:8px 14px}
 .btn-hide{margin-left:auto;align-self:flex-end}
+.rinc{margin:2px 0 10px}
+.rinc .lbl{font-weight:600}
+.rinc .chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 4px 2px 10px}
+.rinc .chip button{border:0;background:none;color:var(--ink2);cursor:pointer;font-size:14px;line-height:1;padding:2px 5px;border-radius:6px}
+.rinc .chip button:hover{background:var(--line2);color:var(--ink)}
+.rinc .ar{color:var(--ink2)}
+.rinc select{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.rinc .lnk{border:0;background:none;color:var(--ink2);text-decoration:underline;cursor:pointer;font:inherit}
 .urut{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12.5px;color:var(--ink2)}
 .lab .t[data-act]{cursor:pointer}
 .lab .t[data-act]:hover{text-decoration:underline}
@@ -262,6 +270,7 @@ select{padding-right:6px}
 
   function createEngine(data) {
     const D = data.dict, DATES = data.dates, TB = data.tables;
+    D.flag = ['Assign', 'Visit', 'Interaksi', 'PTP'];   // dimensi semu: bit pada kolom flags
     const C = TB.m.cols, N = TB.m.n;
     const code = {};
     for (const k in D) code[k] = new Map(D[k].map((v, i) => [v, i]));
@@ -293,7 +302,7 @@ select{padding-right:6px}
       for (let i = T.off[di], e = T.off[di + 1]; i < e; i++) {
         let ok = true;
         for (let m = 0; m < masks.length; m++) { if (!masks[m][1][cols[masks[m][0]][i]]) { ok = false; break; } }
-        if (ok && restrict) for (let r = 0; r < restrict.length; r++) { if (cols[restrict[r][0]][i] !== restrict[r][1]) { ok = false; break; } }
+        if (ok && restrict) for (let r = 0; r < restrict.length; r++) { const rd = restrict[r][0]; if (rd === 'flag' ? !(cols.flags[i] & (1 << restrict[r][1])) : cols[rd][i] !== restrict[r][1]) { ok = false; break; } }
         if (ok) res.push(i);
       }
       return res;
@@ -652,6 +661,7 @@ select{padding-right:6px}
       return { c, p, tg, hasTarget: !!tl };
     }
     function groupBy(rows, dim, cols) {
+      if (dim === 'flag') { const mf = new Map(); for (let b = 0; b < 4; b++) { const a = []; for (let k = 0; k < rows.length; k++) if (cols.flags[rows[k]] & (1 << b)) a.push(rows[k]); if (a.length) mf.set(b, a); } return mf; }
       const m = new Map(), col = cols[dim];
       for (let k = 0; k < rows.length; k++) { const c = col[rows[k]]; let a = m.get(c); if (!a) m.set(c, (a = [])); a.push(rows[k]); }
       return m;
@@ -694,7 +704,8 @@ select{padding-right:6px}
           c: { a: ec.vals[rowId].a, n: ec.vals[rowId].n, r: ec.ratio[rowId] },
           p: ep ? { a: ep.vals[rowId].a, n: ep.vals[rowId].n, r: ep.ratio[rowId] } : null
         };
-        if (spec.target) {
+        const geo = (d) => d === 'prod' || d === 'area' || d === 'cab';
+        if (spec.target && geo(dim) && (restrict || []).every((r) => geo(r[0]))) {
           const tl = targetLookup(state.filters, (restrict || []).concat([[dim, g]]));
           it.tg = rowTarget(spec, rowId, ec, tl, cx);
         }
@@ -704,7 +715,17 @@ select{padding-right:6px}
       return items.filter((it) => it.c.a !== 0 || it.c.n !== 0 || (it.p && (it.p.a !== 0 || it.p.n !== 0)));
     }
 
-    return { data, options, sanitize, getSpec, context, evalSpec, breakdown, finCalc, targetLookup, dims: D };
+    // dimensi rincian yang bisa dipakai sebuah tab: kolomnya harus ada di semua tabel yang dibaca tab itu
+    function dimsFor(spec, cx) {
+      const need = new Set(), probe = (tn) => { need.add(tn); return []; };
+      spec.calcAt(probe, cx.cutISO, cx); spec.calcAt(probe, cx.cmpISO, cx);
+      const tn = [...need];
+      if (!tn.length) return ['prod', 'area', 'cab', 'pg'];   // tanggal tanpa data (mis. CKPN): hanya kolom yang ada di semua tabel
+      const ok = (d) => d === 'od' ? spec.bucket !== undefined && !!spec.rowPred && tn.every((t) => t === 'm')
+        : d === 'flag' ? tn.every((t) => TB[t].cols.flags) : tn.every((t) => TB[t].cols[d]);
+      return ['prod', 'area', 'cab', 'staff', 'pg', 'kuad', 'catb', 'pred', 'flag', 'od'].filter(ok);
+    }
+    return { data, options, sanitize, getSpec, context, evalSpec, breakdown, finCalc, targetLookup, dimsFor, dims: D };
   }
 
   const api = { createEngine, compareDate, isEOM, workdaysInMonth, BUCKETS, DELQ_KEYS, FILTER_DIMS, OD_BY_BUCKET, OD_ORDER };
@@ -730,7 +751,9 @@ const TABS=[['runoff','Run Off'],['ckpn','CKPN'],['delq','Delinquensi'],['collec
 const FOUR=['reg','kuad','cat','pred'];
 const ICON='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-const S={cut:0,cmpMode:'tgl',delq:'before',view:'amount',tab:'delq',
+function lvLoad(){try{const o=JSON.parse(localStorage.getItem('dh_lv')||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
+function lvSave(){try{localStorage.setItem('dh_lv',JSON.stringify(S.lv));}catch(e){}}
+const S={lv:lvLoad(),cut:0,cmpMode:'tgl',delq:'before',view:'amount',tab:'delq',
   filters:{prod:new Set(),area:new Set(),cab:new Set(),angAB:new Set(),angH:new Set(),pg:new Set()},
   bucket:{reg:'Current',kuad:'Current',cat:'Current',pred:'Current'},
   odOne:'1-30',odMulti:new Set(['1-30','31-60']),ckBlock:'today',mhAF:0,
@@ -882,8 +905,8 @@ function hintFor(tab,rowId,dim,rowLabel,spec){
   const d=DIMN[dim].toLowerCase();
   return 'Rasio per '+d+': '+rowLabel+' ÷ penyebut milik '+d+' itu sendiri.';
 }
-const LVN={prod:'Produk',area:'Area',cab:'Cabang',staff:'Staff',od:'OD Movement'};
-const LVS={prod:'produk',area:'area',cab:'cabang',staff:'staff',od:'OD Movement'};
+const LVN={prod:'Produk',area:'Area',cab:'Cabang',staff:'Staff',od:'OD Movement',kuad:'Kuadran',catb:'Kategori Bayar',pred:'Kategori Prediksi',pg:'Prediksi Gagal Bayar',flag:'Assign/Visit/Interaksi/PTP'};
+const LVS={prod:'produk',area:'area',cab:'cabang',staff:'staff',od:'OD Movement',kuad:'kuadran',catb:'kategori bayar',pred:'kategori prediksi',pg:'prediksi gagal bayar',flag:'assign/visit/interaksi/PTP'};
 const titleOf=spec=>spec.levels.map(l=>LVN[l]).join(' › ');
 const NA2='<div class="c tcol"><span class="na">–</span></div><div class="c"><span class="na">–</span></div>';
 function tgtCells(tg,spec,rowId,tc){
@@ -924,9 +947,10 @@ function urutkan(items,view,pol){
 function breakdownHTML(spec,tab,panel,row,cx,view,rowKey,tc){
   const sk=rowKey+'|hier';
   const r=hierHTML(spec,tab,row,cx,view,sk,[],0,null,tc);
-  return '<div class="bd"><div class="sec"><div class="sec-note">'+esc(hintFor(tab,row.id,'hier',row.label,spec))+'</div>'+r.h+'</div></div>';
+  return '<div class="bd"><div class="sec"><div class="sec-note">'+esc(hintFor(tab,row.id,'hier',row.label,spec)+(spec.levels.includes('flag')?' Catatan: satu akun bisa masuk lebih dari satu kategori (Assign, Visit, Interaksi, PTP), jadi jumlah antar baris bisa melebihi total.':''))+'</div>'+r.h+'</div></div>';
 }
-function tableHTML(spec,tab,panel,cx,title,extra){
+function withLv(spec,tab,cx){const c=S.lv[tab];if(!Array.isArray(c)||!c.length)return spec;const ok=ENG.dimsFor(spec,cx),L=c.filter(d=>ok.includes(d));return L.length?Object.assign({},spec,{levels:L}):spec;}
+function tableHTML(spec0,tab,panel,cx,title,extra){const spec=withLv(spec0,tab,cx);
   const view=spec.amountOnly?'amount':S.view,res=ENG.evalSpec(spec,S,cx);
   let rows=spec.rows.filter(r=>r.type!=='head');
   let cells=rows.map(r=>[r,cellOf(res.c,r.id),cellOf(res.p,r.id)]);
@@ -979,9 +1003,31 @@ const CAP={
 };
 function bucketSelect(id,val){return '<div class="fld"><label class="lbl" for="'+id+'">Bucket (Awal Bulan)</label><select id="'+id+'" data-act="'+id+'">'+BUCKETS.map(b=>'<option'+(b===val?' selected':'')+'>'+b+'</option>').join('')+'</select></div>';}
 
+function specOfTab(tab){
+  if(FOUR.includes(tab))return ENG.getSpec(tab,{bucket:S.bucket[tab]});
+  if(tab==='od')return ENG.getSpec('od',{buckets:[S.odOne]});
+  if(tab==='ckpn')return ENG.getSpec('ckpn',{block:S.ckBlock});
+  if(tab==='mharian')return ENG.getSpec('mharian',{af:S.mhAF});
+  return ENG.getSpec(tab);
+}
+function lvInfo(tab,cx){
+  const spec=specOfTab(tab),ok=ENG.dimsFor(spec,cx),cur=(Array.isArray(S.lv[tab])?S.lv[tab]:[]).filter(d=>ok.includes(d));
+  return {ok:ok,use:cur.length?cur:spec.levels.slice(),isDef:!cur.length};
+}
+function rincianHTML(tab,cx){
+  const I=lvInfo(tab,cx),use=I.use,n=use.length;
+  const chips=use.map((d,i)=>'<span class="chip">'+(i+1)+'. '+LVN[d]+
+    (i>0?'<button type="button" data-act="lvmv" data-i="'+i+'" data-d="-1" aria-label="Geser '+LVN[d]+' ke depan" title="Geser ke depan">‹</button>':'')+
+    (i<n-1?'<button type="button" data-act="lvmv" data-i="'+i+'" data-d="1" aria-label="Geser '+LVN[d]+' ke belakang" title="Geser ke belakang">›</button>':'')+
+    (n>1?'<button type="button" data-act="lvdel" data-i="'+i+'" aria-label="Hapus '+LVN[d]+'" title="Hapus">×</button>':'')+'</span>').join('<span class="ar">›</span>');
+  const sisa=I.ok.filter(d=>!use.includes(d));
+  const add=sisa.length&&n<10?'<select data-act="lvadd" aria-label="Tambah rincian"><option value="">+ Tambah rincian…</option>'+sisa.map(d=>'<option value="'+d+'">'+LVN[d]+'</option>').join('')+'</select>':'';
+  return '<div class="urut rinc"><span class="lbl">Susun rincian</span>'+chips+add+(I.isDef?'':'<button type="button" class="lnk" data-act="lvreset">Kembalikan standar</button>')+'</div>';
+}
+function lvSet(tab,arr){if(arr)S.lv[tab]=arr;else delete S.lv[tab];S.sec.clear();S.all.clear();lvSave();render();}
 function panelHTML(cx){
   const tab=S.tab,name=TABS.find(t=>t[0]===tab)[1];
-  let out='<div class="panelhead"><div><h2>'+name+'</h2><p class="caption">'+CAP[tab]+'</p></div></div>';
+  let out='<div class="panelhead"><div><h2>'+name+'</h2><p class="caption">'+CAP[tab]+'</p></div></div>'+rincianHTML(tab,cx);
   if(tab==='delq'||tab==='collect'){
     const spec=ENG.getSpec(tab);const t=tableHTML(spec,tab,'',cx,name+' menurut bucket');
     out+='<div class="grid2 one">'+t.html+'</div>';
@@ -1047,6 +1093,9 @@ document.addEventListener('click',e=>{
   else if(a==='view'){S.view=t.dataset.v;render();}
   else if(a==='urut'){S.sort=t.dataset.v;render();}
   else if(a==='tutup'){S.open.clear();S.sec.clear();S.all.clear();render();}
+  else if(a==='lvmv'){const u=lvInfo(S.tab,ENG.context(S)).use,i=+t.dataset.i,j=i+ +t.dataset.d;if(j>=0&&j<u.length){[u[i],u[j]]=[u[j],u[i]];lvSet(S.tab,u);}}
+  else if(a==='lvdel'){const u=lvInfo(S.tab,ENG.context(S)).use;if(u.length>1){u.splice(+t.dataset.i,1);lvSet(S.tab,u);}}
+  else if(a==='lvreset'){lvSet(S.tab,null);}
   else if(a==='ckBlock'){S.ckBlock=t.dataset.v;render();}
   else if(a==='tab'){S.tab=t.dataset.v;S.dd=null;render();}
   else if(a==='ftoggle'){S.fOpen=!S.fOpen;S.dd=null;render();}
@@ -1059,6 +1108,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;const a=t.dataset&&t.dataset.act;if(!a)return;
   if(a==='cut'){S.cut=+t.value;render();}
+  else if(a==='lvadd'){if(t.value){const u=lvInfo(S.tab,ENG.context(S)).use;if(!u.includes(t.value)&&u.length<10){u.push(t.value);lvSet(S.tab,u);}}}
   else if(a==='odOne'){S.odOne=t.value;render();}
   else if(a==='mhAF'){S.mhAF=+t.value;render();}
   else if(a==='bucket'){S.bucket[S.tab]=t.value;render();}
