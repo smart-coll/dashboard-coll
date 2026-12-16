@@ -485,7 +485,7 @@ select{padding-right:6px}
         if (id === 'fe') return C.bAB[i] === cur && (C.flags[i] & 16) > 0;
         return C.od[i] === cd('od', id.slice(3));
       };
-      return { rows, calcAt: single(calc), dims: ['hier'], levels: ['prod', 'area', 'cab', 'staff'], pol: () => 'neutral', rowPred };
+      return { rows, calcAt: single(calc), dims: ['hier'], levels: ['prod', 'area', 'cab', 'staff'], pol: (id) => (id === 'tot' ? 'neutral' : id === 'fe' || id === 'od:Calon Flow' || id === 'od:Flow' ? 'upbad' : 'upgood'), rowPred };
     }
 
     /* ---------- Mesin Penyelesaian ---------- */
