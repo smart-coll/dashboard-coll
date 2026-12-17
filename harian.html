@@ -43,6 +43,9 @@ button{cursor:pointer}
 
 <style>
 /* kepala */
+.updbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.upd-st{font-size:12px;color:var(--ink2)}
+.btn-upd[disabled]{opacity:.6;cursor:default}
 .top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;padding:22px 0 14px}
 .top h1{font-size:22px;letter-spacing:-.01em}
 .top .sub{color:var(--ink2);font-size:13px}
@@ -1066,6 +1069,7 @@ function render(){
   const cx=ENG.context(S);const opts=ENG.options(S.filters);
   const dates=ENG.data.dates;
   $app.innerHTML='<header class="top"><div><h1>Dashboard Harian</h1><div class="sub">Portofolio kredit, data '+dlabel(dates[ENG.data.cutOptions[1]])+' dan '+dlabel(dates[ENG.data.cutOptions[0]])+', pembanding bulan lalu</div></div>'+
+   '<div class="updbox"><button type="button" class="btn-ghost btn-upd" data-act="reload"'+(S.updBusy?' disabled':'')+'>Update data</button><span class="upd-st" id="updst" role="status">'+esc(S.updMsg||'')+'</span></div>'+
    '</header>'+
    filtersHTML(cx,opts)+
    cardsHTML(cx)+
@@ -1096,6 +1100,7 @@ document.addEventListener('click',e=>{
   else if(a==='lvmv'){const u=lvInfo(S.tab,ENG.context(S)).use,i=+t.dataset.i,j=i+ +t.dataset.d;if(j>=0&&j<u.length){[u[i],u[j]]=[u[j],u[i]];lvSet(S.tab,u);}}
   else if(a==='lvdel'){const u=lvInfo(S.tab,ENG.context(S)).use;if(u.length>1){u.splice(+t.dataset.i,1);lvSet(S.tab,u);}}
   else if(a==='lvreset'){lvSet(S.tab,null);}
+  else if(a==='reload'){loadData(true);}
   else if(a==='ckBlock'){S.ckBlock=t.dataset.v;render();}
   else if(a==='tab'){S.tab=t.dataset.v;S.dd=null;render();}
   else if(a==='ftoggle'){S.fOpen=!S.fOpen;S.dd=null;render();}
@@ -1123,7 +1128,29 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.dd){S.dd=null;render();}});
 
-window.parent.ambilData('harian').then(t=>JSON.parse(t)).then(d=>{ENG=E.createEngine(d);render();}).catch(err=>{$app.innerHTML='<p style="padding:48px 0">Data tidak bisa dimuat: '+esc(err.message)+'</p>';});
+let LD='';
+function sigData(d){return d.dates.join(',')+'|'+d.tables.m.n+'|'+d.tables.ck.n+'|'+d.tables.md.n+'|'+JSON.stringify(d).length;}
+async function loadData(manual){
+  const st=m=>{S.updMsg=m;const e=document.getElementById('updst');if(e)e.textContent=m;};
+  const jam=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  try{
+    if(manual){S.updBusy=true;st('Memeriksa data…');const b=document.querySelector('.btn-upd');if(b)b.disabled=true;}
+    const d=JSON.parse(await window.parent.ambilData('harian')),s=sigData(d);
+    const baru=d.dates[d.cutOptions[0]];
+    if(ENG&&s===LD){S.updBusy=false;if(manual){st('Sudah data terbaru ('+dlabel(baru)+') · dicek '+jam());render();}return;}
+    const lama=ENG?ENG.data.dates[ENG.data.cutOptions[S.cut]]:null,ada=!!ENG;
+    ENG=E.createEngine(d);LD=s;
+    if(lama){const k=ENG.data.cutOptions.findIndex(i=>ENG.data.dates[i]===lama);S.cut=k>=0?k:0;}
+    S.filters=ENG.sanitize(S.filters);S.updBusy=false;
+    if(ada)S.updMsg='Data diperbarui: data terbaru '+dlabel(baru)+' · '+jam();
+    render();
+  }catch(err){
+    S.updBusy=false;
+    if(ENG){st('Gagal memperbarui: '+err.message+' · '+jam());render();}
+    else $app.innerHTML='<p style="padding:48px 0">Data tidak bisa dimuat: '+esc(err.message)+'</p>';
+  }
+}
+loadData(false);
 })();
 </script>
 </body>
