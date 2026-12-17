@@ -521,7 +521,7 @@ select{padding-right:6px}
           // Excel baru: Penyelesaian AF = Bahan - Saldo (file lama: Saldo - Bahan)
           vals['p:' + t] = { a: b[t].a - s[t].a, n: b[t].n - s[t].n };
           ratio['b:' + t] = ratioOf(b[t].a, asset.a);
-          ratio['s:' + t] = ratioOf(s[t].a, b[t].a);
+          ratio['s:' + t] = ratioOf(s[t].a, asset.a);
           ratio['p:' + t] = ratioOf(b[t].a - s[t].a, b[t].a);
         });
         return { vals, ratio };
@@ -898,7 +898,7 @@ function hintFor(tab,rowId,dim,rowLabel,spec){
     const lv=spec.levels;
     if(tab==='ckpn')return 'Buka '+LVS[lv[0]]+' untuk melihat '+lv.slice(1).map(l=>LVS[l]).join(', lalu ')+'-nya. Nilai CKPN dihitung ulang untuk tiap node (hanya Amount, tanpa rasio).';
     if(tab==='mharian')return 'Penyelesaian “'+rowLabel+'” dipecah menurut '+lv.map(l=>LVS[l]).join(' › ')+'. Buka node untuk turun ke tingkat berikutnya.';
-    const den=tab==='delq'||tab==='collect'?'Asset':tab==='mesin'?(rowId[0]==='b'?'Asset':'Bahan AF Awal Bulan'):tab==='runoff'?'saldo awal bulan':'total bucket';
+    const den=tab==='delq'||tab==='collect'?'Asset':tab==='mesin'?(rowId[0]==='p'?'Bahan AF Awal Bulan':'Asset'):tab==='runoff'?'saldo awal bulan':'total bucket';
     if(lv[0]==='od')return 'Buka OD Movement untuk melihat produk, lalu area, cabang dan staff-nya. Rasio tingkat OD Movement = porsi dari total “'+rowLabel+'”. Tingkat di bawahnya = '+rowLabel+' ÷ total bucket milik node itu sendiri.';
     return 'Buka '+LVS[lv[0]]+' untuk melihat '+lv.slice(1).map(l=>LVS[l]).join(', lalu ')+'-nya. Rasio dihitung per node: '+rowLabel+' ÷ '+den+' milik node itu sendiri.'+(spec.target?' Target node diambil dari sheet Target (label node + produk).':'');
   }
@@ -994,7 +994,7 @@ const CAP={
  delq:'Delinquensi = saldo pokok harian bucket di atas batas (0+, 30+, 60+, 90+). Rasio = nilai ÷ Asset. Target dari sheet Target (KPI 5): bila angkanya di atas 1 dianggap Amount, bila di bawah 1 dianggap rasio × Asset. Gap = nilai − target. Jenis Delq After WO mengurangi WO In dari Asset dan semua baris.',
  collect:'Collectability = saldo pokok harian per bucket. Rasio = bucket ÷ Asset. Panah hijau untuk Current naik, merah untuk bucket lain yang naik. Baris ini tidak terpengaruh Jenis Delq (sesuai Excel).',
  od:'Basis saldo pokok awal bulan, dipecah menurut OD Movement. Rasio = baris ÷ total bucket. Flow Ever hanya untuk Current dan tidak masuk jumlah 100%. Buka baris untuk Produk › Area › Cabang › Staff.',
- mesin:'Bahan AF Awal Bulan = saldo awal bulan yang Ovd AF-nya di atas batas; Saldo AF Harian = saldo harian dengan batas yang sama; Penyelesaian AF = Bahan − Saldo (tanda dibalik dari file lama). Target Bahan dan Saldo = target Amount Delinquensi, Gap = target − nilai. Target Penyelesaian = hari berjalan ÷ hari kerja bulan itu (Senin–Sabtu) × (Target − Bahan) × −1, Gap = nilai − target. Rasio Bahan ÷ Asset, lainnya ÷ Bahan. NOA dan target rasio tidak ada di Excel. Growth = (cutoff − pembanding) ÷ |pembanding| dalam persen, berlaku untuk Amount maupun Ratio (pada Ratio, yang dibandingkan adalah nilai rasionya).',
+ mesin:'Bahan AF Awal Bulan = saldo awal bulan yang Ovd AF-nya di atas batas; Saldo AF Harian = saldo harian dengan batas yang sama; Penyelesaian AF = Bahan − Saldo (tanda dibalik dari file lama). Target Bahan dan Saldo = target Amount Delinquensi, Gap = target − nilai. Target Penyelesaian = hari berjalan ÷ hari kerja bulan itu (Senin–Sabtu) × (Target − Bahan) × −1, Gap = nilai − target. Rasio Bahan dan Saldo ÷ Asset, Penyelesaian ÷ Bahan. NOA dan target rasio tidak ada di Excel. Growth = (cutoff − pembanding) ÷ |pembanding| dalam persen, berlaku untuk Amount maupun Ratio (pada Ratio, yang dibandingkan adalah nilai rasionya).',
  mharian:'Penyelesaian harian = saldo awal bulan akun yang Ovd AF awal bulannya sudah di atas batas, lalu pada hari ini Ovd AF harian-nya kembali ke bucket “selesai” (Current atau “-” ditambah bucket di bawah batas), dikelompokkan menurut Tgl Selesai. Baris “Penyelesaian … AF” di atas sama dengan baris Penyelesaian di tab Mesin Penyelesaian, jadi tidak harus sama dengan jumlah per tanggal. Hanya Amount.',
  reg:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris (Assign, Visit, Interaksi, PTP) untuk melihat OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff.',
  kuad:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka baris kuadran untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Akun yang Flagging Kuadran-nya kosong tidak masuk baris kuadran mana pun di Excel; saya tampilkan sebagai baris miring “Sel kosong di data” supaya jumlahnya bisa direkonsiliasi.',
