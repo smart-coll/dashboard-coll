@@ -564,8 +564,8 @@ select{padding-right:6px}
     }
 
     /* ---------- Regularity, Flagging Kuadran, Categori Bayar, Prediksi Gagal Bayar ---------- */
-    function fourSpec(kind, bucket) {
-      const bc = cd('bAB', bucket);
+    function fourSpec(kind, buckets) {
+      const bset = new Set(buckets.map((b) => cd('bAB', b)).filter((c) => c >= 0)), bucket = buckets.join(', ');
       let defs; // [id, label, test(i), memo]
       if (kind === 'reg') defs = REG_ROWS.map(([l, m]) => [l, l, (i) => (C.flags[i] & m) > 0, false]);
       else {
@@ -582,9 +582,9 @@ select{padding-right:6px}
           defs = [grup('lt50', '<50%', lt), ...sub(lt), grup('ge50', '≥50%', ge), ...sub(ge), ...defs];
         }
       }
-      const rows = [{ id: 'tot', label: 'Total ' + bucket, level: 0, expand: true }];
+      const rows = [{ id: 'tot', label: buckets.length === 1 ? 'Total ' + buckets[0] : 'Total ' + buckets.length + ' bucket', level: 0, expand: true }];
       defs.forEach(([id, label, , memo, kelas]) => rows.push({ id: 'r:' + id, label, level: 1, expand: true, memo, kelas }));
-      const base = (i) => C.bAB[i] === bc && C.od[i] !== ODNEW;
+      const base = (i) => bset.has(C.bAB[i]) && C.od[i] !== ODNEW;
       function calc(rowsIdx) {
         const vals = { tot: { a: 0, n: 0 } };
         defs.forEach(([id]) => (vals['r:' + id] = { a: 0, n: 0 }));
@@ -611,7 +611,7 @@ select{padding-right:6px}
       if (tab === 'od') return odSpec(o.buckets && o.buckets.length ? o.buckets : ['Current']);
       if (tab === 'mesin') return mesinSpec();
       if (tab === 'mharian') return mharianSpec(o.af || 0);
-      return fourSpec(tab, o.bucket || 'Current');
+      return fourSpec(tab, o.buckets && o.buckets.length ? o.buckets : [o.bucket || 'Current']);
     }
 
     /* ---------- Target (sheet Target, KPI 5) ---------- */
@@ -766,7 +766,7 @@ function lvLoad(){try{const o=JSON.parse(localStorage.getItem('dh_lv')||'{}');re
 function lvSave(){try{localStorage.setItem('dh_lv',JSON.stringify(S.lv));}catch(e){}}
 const S={lv:lvLoad(),cut:0,cmpMode:'tgl',delq:'before',view:'amount',tab:'delq',
   filters:{prod:new Set(),area:new Set(),cab:new Set(),angAB:new Set(),angH:new Set(),pg:new Set()},
-  bucket:{reg:'Current',kuad:'Current',cat:'Current',pred:'Current'},
+  bkSet:{reg:new Set(['Current']),kuad:new Set(['Current']),cat:new Set(['Current']),pred:new Set(['Current'])},
   odOne:'1-30',odMulti:new Set(['1-30','31-60']),ckBlock:'today',mhAF:0,
   sort:'nama',open:new Set(['delq||d:0+']),sec:new Set(['delq||d:0+|hier']),all:new Set(),dd:null,fOpen:true};
 
@@ -1013,10 +1013,11 @@ const CAP={
  cat:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka kategori bayar untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Sel kosong di data ditampilkan sebagai baris miring.',
  pred:'Basis awal bulan, tanpa OD Movement New. Pilih bucket, lalu buka grup <50% atau ≥50% (atau rentang di bawahnya) untuk breakdown OD Movement, lalu bertingkat ke Produk, Area, Cabang dan Staff. Sel kosong di data ditampilkan sebagai baris miring.'
 };
+function bkList(tab){const l=BUCKETS.filter(b=>S.bkSet[tab].has(b));return l.length?l:BUCKETS.slice();}
 function bucketSelect(id,val){return '<div class="fld"><label class="lbl" for="'+id+'">Bucket (Awal Bulan)</label><select id="'+id+'" data-act="'+id+'">'+BUCKETS.map(b=>'<option'+(b===val?' selected':'')+'>'+b+'</option>').join('')+'</select></div>';}
 
 function specOfTab(tab){
-  if(FOUR.includes(tab))return ENG.getSpec(tab,{bucket:S.bucket[tab]});
+  if(FOUR.includes(tab))return ENG.getSpec(tab,{buckets:bkList(tab)});
   if(tab==='od')return ENG.getSpec('od',{buckets:[S.odOne]});
   if(tab==='ckpn')return ENG.getSpec('ckpn',{block:S.ckBlock});
   if(tab==='mharian')return ENG.getSpec('mharian',{af:S.mhAF});
@@ -1066,8 +1067,8 @@ function panelHTML(cx){
       '<div class="fld"><label class="lbl" for="mhAF">Delinquensi AF</label><select id="mhAF" data-act="mhAF">'+AFS.map((l,i)=>'<option value="'+i+'"'+(i===S.mhAF?' selected':'')+'>'+l+'</option>').join('')+'</select></div>');
     out+='<div class="grid2 one">'+t.html+'</div>';
   }else{
-    const spec=ENG.getSpec(tab,{bucket:S.bucket[tab]});
-    const t=tableHTML(spec,tab,'',cx,name,bucketSelect('bucket',S.bucket[tab]));
+    const spec=ENG.getSpec(tab,{buckets:bkList(tab)});
+    const t=tableHTML(spec,tab,'',cx,name,ddHTML('bkSet','Bucket (Awal Bulan)',BUCKETS,S.bkSet[tab],false));
     out+='<div class="grid2 one">'+t.html+'</div>';
   }
   return out;
@@ -1099,6 +1100,7 @@ document.addEventListener('click',e=>{
   if(a==='dd'){S.dd=S.dd===t.dataset.id?null:t.dataset.id;render();const s=document.querySelector('.dd-panel input[type=search]');if(s)s.focus();}
   else if(a==='dd-all'||a==='dd-none'){const id=t.dataset.id;
     if(id==='odMulti'){S.odMulti=a==='dd-all'?new Set(BUCKETS):new Set();}
+    else if(id==='bkSet'){S.bkSet[S.tab]=a==='dd-all'?new Set(BUCKETS):new Set(['Current']);}
     else{const o=ENG.options(S.filters)[id];setFilter(id,s=>{s.clear();if(a==='dd-all')o.forEach(v=>s.add(v));});}
     render();}
   else if(a==='cmpMode'){S.cmpMode=t.dataset.v;render();}
@@ -1128,6 +1130,7 @@ document.addEventListener('change',e=>{
   else if(a==='bucket'){S.bucket[S.tab]=t.value;render();}
   else if(a==='dd-opt'){const id=t.dataset.id;
     if(id==='odMulti'){t.checked?S.odMulti.add(t.value):S.odMulti.delete(t.value);}
+    else if(id==='bkSet'){const q=S.bkSet[S.tab];t.checked?q.add(t.value):q.delete(t.value);if(!q.size)q.add('Current');}
     else setFilter(id,s=>{t.checked?s.add(t.value):s.delete(t.value);});
     render();}
 });
