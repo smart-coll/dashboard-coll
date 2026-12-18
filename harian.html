@@ -272,6 +272,14 @@ select{padding-right:6px}
   }
 
   function createEngine(data) {
+    (function () {
+      const ds = data.dates, mk = (s) => +s.slice(0, 4) * 12 + +s.slice(5, 7);
+      const eom = (s) => +s.slice(8, 10) === new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7), 0)).getUTCDate();
+      if (!data.cutOptions || !data.cutOptions.length) return;
+      const lat = mk(ds[data.cutOptions[0]]);
+      const ix = ds.map((s, i) => i).filter((i) => !eom(ds[i]) && mk(ds[i]) >= lat - 1).sort((a, b) => (ds[a] < ds[b] ? 1 : -1));
+      if (ix.length >= data.cutOptions.length && data.cutOptions.every((c) => ix.includes(c))) data.cutOptions = ix;
+    })();
     const D = data.dict, DATES = data.dates, TB = data.tables;
     D.flag = ['Assign', 'Visit', 'Interaksi', 'PTP'];   // dimensi semu: bit pada kolom flags
     const C = TB.m.cols, N = TB.m.n;
