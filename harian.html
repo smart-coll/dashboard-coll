@@ -924,7 +924,7 @@ function hierHTML(spec,tab,row,cx,view,baseKey,restrict,lvl,u,tc){
   const items=ENG.breakdown(spec,row.id,LV[lvl],S,cx,restrict);
   const listKey=baseKey+'>'+restrict.map(r=>r[1]).join('>');
   if(!u){u=unitFor(items.flatMap(it=>[it.c.a,it.p&&it.p.a]));}
-  urutkan(items,view,spec.pol(row.id));
+  urutkan(items,view,spec.pol(row.id),LV[lvl]);
   const all=S.all.has(listKey),shown=all?items:items.slice(0,12);
   let h='';
   shown.forEach(it=>{
@@ -940,8 +940,9 @@ function hierHTML(spec,tab,row,cx,view,baseKey,restrict,lvl,u,tc){
   if(!items.length)h+='<div class="tr"><span class="na">Tidak ada data untuk filter ini.</span></div>';
   return {h:h,count:items.length,u:u};
 }
-function urutkan(items,view,pol){
-  const nama=(a,b)=>(a.label==='-')-(b.label==='-')||String(a.label).localeCompare(String(b.label),'id',{numeric:true});
+function urutkan(items,view,pol,dim){
+  const odr=l=>{const i=E.OD_ORDER.indexOf(l);return i<0?99:i;};
+  const nama=dim==='od'?(a,b)=>odr(a.label)-odr(b.label):(a,b)=>(a.label==='-')-(b.label==='-')||String(a.label).localeCompare(String(b.label),'id',{numeric:true});
   // skor makin besar = makin perlu perhatian, mengikuti arah warna Diff; netral = perubahan terbesar
   const skor=it=>{const c=metric(it.c,view),p=it.p?metric(it.p,view):null;if(c==null||p==null)return -Infinity;
     const d=c-p;return pol==='upbad'?d:pol==='upgood'?-d:Math.abs(d);};
